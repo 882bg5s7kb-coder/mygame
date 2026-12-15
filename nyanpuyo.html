@@ -5,1351 +5,638 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="にゃんぷよ">
+<meta name="theme-color" content="#e85a4f">
 <title>にゃんぷよ</title>
 <style>
-  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body {
-    width: 100%; height: 100%;
-    overflow: hidden;
-    background: linear-gradient(160deg, #fff5f0 0%, #ffe8d6 40%, #f8d5c2 100%);
-    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
-    touch-action: none;
-    user-select: none;
-    -webkit-user-select: none;
-  }
-  #game-container {
-    position: relative;
-    width: 100%; height: 100%;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding-top: env(safe-area-inset-top, 0px);
-    padding-bottom: env(safe-area-inset-bottom, 0px);
-  }
-  header {
-    width: 100%;
-    max-width: 420px;
-    padding: 8px 12px 4px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    z-index: 10;
-    flex-shrink: 0;
-  }
-  .title { font-size: 20px; font-weight: 800; color: #e85a4f; letter-spacing: 1px; }
-  .header-right { display: flex; align-items: center; gap: 10px; }
-  .score-box { text-align: right; }
-  .score-label { font-size: 10px; color: #888; }
-  .score-value { font-size: 20px; font-weight: 700; color: #264653; }
-  .chain-display { font-size: 12px; color: #e85a4f; font-weight: 700; min-height: 16px; }
-  #pause-btn {
-    width: 36px; height: 36px;
-    border-radius: 50%;
-    border: 2px solid #e85a4f;
-    background: rgba(255,255,255,0.9);
-    color: #e85a4f;
-    font-size: 14px;
-    font-weight: 700;
-    display: flex; align-items: center; justify-content: center;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-  }
-  #canvas-wrap {
-    position: relative;
-    flex: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 100%;
-    max-width: 420px;
-    min-height: 0;
-  }
-  #game {
-    display: block;
-    border-radius: 12px;
-    box-shadow: 0 8px 32px rgba(232, 90, 79, 0.18);
-    background: #fffaf5;
-    max-width: 100%;
-    max-height: 100%;
-  }
-  #side-left, #side-right {
-    position: absolute;
-    top: 50%;
-    transform: translateY(-50%);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    z-index: 5;
-  }
-  #side-left { left: 4px; }
-  #side-right { right: 4px; }
-  .side-panel {
-    background: rgba(255,255,255,0.92);
-    border-radius: 10px;
-    padding: 6px;
-    text-align: center;
-    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-    min-width: 52px;
-  }
-  .side-panel .label { font-size: 9px; color: #888; margin-bottom: 2px; }
-  #controls {
-    width: 100%;
-    max-width: 420px;
-    padding: 6px 10px 10px;
-    display: flex;
-    justify-content: center;
-    gap: 10px;
-    flex-shrink: 0;
-    z-index: 10;
-  }
-  .ctrl-btn {
-    width: 64px;
-    height: 52px;
-    border-radius: 14px;
-    border: none;
-    background: rgba(255,255,255,0.95);
-    box-shadow: 0 3px 12px rgba(0,0,0,0.12);
-    font-size: 22px;
-    color: #e85a4f;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    -webkit-appearance: none;
-    appearance: none;
-  }
-  .ctrl-btn:active, .ctrl-btn.active {
-    transform: scale(0.92);
-    background: #ffe8d6;
-  }
-  .ctrl-btn.wide { width: 72px; }
-  #ui-overlay {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: rgba(255, 245, 240, 0.94);
-    z-index: 40;
-    flex-direction: column;
-    gap: 12px;
-  }
-  #ui-overlay.hidden { display: none !important; }
-  .btn {
-    padding: 14px 44px;
-    font-size: 17px;
-    font-weight: 700;
-    border: none;
-    border-radius: 50px;
-    background: linear-gradient(135deg, #e85a4f, #f4a261);
-    color: white;
-    box-shadow: 0 4px 16px rgba(232, 90, 79, 0.35);
-    -webkit-appearance: none;
-    appearance: none;
-  }
-  .btn:active { transform: scale(0.96); opacity: 0.9; }
-  .btn.secondary {
-    background: #fff;
-    color: #e85a4f;
-    border: 2px solid #e85a4f;
-    box-shadow: none;
-    padding: 12px 36px;
-    font-size: 15px;
-  }
-  .overlay-title { font-size: 28px; font-weight: 800; color: #e85a4f; }
-  .overlay-sub {
-    font-size: 14px;
-    color: #555;
-    text-align: center;
-    line-height: 1.55;
-    padding: 0 28px;
-  }
-  .controls-hint {
-    font-size: 11px;
-    color: #888;
-    text-align: center;
-    line-height: 1.65;
-    margin-top: 4px;
-  }
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;background:linear-gradient(160deg,#fff5f0,#ffe8d6 40%,#f8d5c2);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+#game-container{position:relative;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;padding-top:env(safe-area-inset-top,0);padding-bottom:env(safe-area-inset-bottom,0)}
+header{width:100%;max-width:480px;padding:6px 10px 2px;display:flex;justify-content:space-between;align-items:center;z-index:10;flex-shrink:0}
+.title{font-size:18px;font-weight:800;color:#e85a4f}
+.header-right{display:flex;align-items:center;gap:8px}
+.score-box{text-align:right}
+.score-label{font-size:9px;color:#888}
+.score-value{font-size:18px;font-weight:700;color:#264653}
+.chain-display{font-size:11px;color:#e85a4f;font-weight:700;min-height:14px}
+.icon-btn{width:34px;height:34px;border-radius:50%;border:2px solid #e85a4f;background:rgba(255,255,255,.9);color:#e85a4f;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center}
+#stage-label{font-size:11px;color:#666;text-align:center;min-height:14px}
+#enemy-panel{width:100%;max-width:280px;margin:0 auto 2px;padding:4px 8px;background:rgba(255,255,255,.85);border-radius:10px;display:none}
+#enemy-name{font-size:12px;font-weight:700;color:#444;text-align:center}
+.hp-wrap{height:8px;background:#e5e7eb;border-radius:4px;margin:3px 0;overflow:hidden}
+#enemy-hp-bar{height:100%;background:linear-gradient(90deg,#e85a4f,#f4a261);width:100%;transition:width .2s}
+#enemy-hp-text{font-size:10px;color:#888;text-align:center}
+#canvas-wrap{position:relative;flex:1;display:flex;align-items:center;justify-content:center;width:100%;max-width:480px;min-height:0}
+#game{display:block;border-radius:12px;box-shadow:0 8px 32px rgba(232,90,79,.18);background:#fffaf5;max-width:100%;max-height:100%}
+#side-left,#side-right{position:absolute;top:50%;transform:translateY(-50%);z-index:5}
+#side-left{left:3px}#side-right{right:3px}
+.side-panel{background:rgba(255,255,255,.92);border-radius:10px;padding:5px;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,.1);min-width:48px}
+.side-panel .label{font-size:9px;color:#888}
+#controls{width:100%;max-width:480px;padding:4px 8px 8px;display:flex;justify-content:center;gap:8px;flex-shrink:0}
+.ctrl-btn{width:58px;height:48px;border-radius:12px;border:none;background:rgba(255,255,255,.95);box-shadow:0 3px 12px rgba(0,0,0,.12);font-size:20px;color:#e85a4f;display:flex;align-items:center;justify-content:center;-webkit-appearance:none}
+.ctrl-btn:active,.ctrl-btn.active{transform:scale(.92);background:#ffe8d6}
+.ctrl-btn.wide{width:66px}
+#ui-overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(255,245,240,.95);z-index:40;flex-direction:column;gap:10px;padding:16px;overflow-y:auto}
+#ui-overlay.hidden{display:none!important}
+.btn{padding:12px 40px;font-size:16px;font-weight:700;border:none;border-radius:50px;background:linear-gradient(135deg,#e85a4f,#f4a261);color:#fff;box-shadow:0 4px 16px rgba(232,90,79,.35);-webkit-appearance:none}
+.btn.secondary{background:#fff;color:#e85a4f;border:2px solid #e85a4f;box-shadow:none;padding:10px 28px;font-size:14px}
+.overlay-title{font-size:26px;font-weight:800;color:#e85a4f}
+.overlay-sub{font-size:13px;color:#555;text-align:center;line-height:1.55;max-width:320px}
+.cat-guide{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-width:300px}
+.cat-chip{font-size:11px;padding:4px 8px;border-radius:20px;background:#fff;border:1px solid #eee;color:#444}
+#mode-select{display:flex;flex-direction:column;gap:8px;width:min(280px,90%)}
+.mode-btn{padding:12px;border-radius:12px;border:2px solid #e5e7eb;background:#fff;font-size:14px;font-weight:700;color:#444;text-align:left}
+.mode-btn.selected{border-color:#e85a4f;background:#fff5f0;color:#e85a4f}
+.mode-btn small{display:block;font-weight:400;font-size:11px;color:#888;margin-top:2px}
+#mode-info{font-size:12px;color:#666;text-align:center;min-height:32px}
+.settings-row{display:flex;align-items:center;justify-content:space-between;width:min(280px,90%);font-size:14px;color:#444;margin:4px 0}
+.toggle{width:48px;height:28px;border-radius:14px;border:none;background:#ccc;position:relative;-webkit-appearance:none}
+.toggle.on{background:#e85a4f}
+.toggle::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .15s}
+.toggle.on::after{transform:translateX(20px)}
+.stats-box{font-size:12px;color:#666;text-align:center;line-height:1.6}
+.controls-hint{font-size:11px;color:#888;text-align:center;line-height:1.6}
+@media(orientation:landscape) and (max-height:500px){
+header{padding:2px 8px}.title{font-size:14px}.score-value{font-size:14px}
+#controls{padding:2px 6px 4px;gap:6px}.ctrl-btn{width:48px;height:40px;font-size:16px}.ctrl-btn.wide{width:54px}
+}
 </style>
 </head>
 <body>
 <div id="game-container">
-  <header>
-    <div class="title">にゃんぷよ</div>
-    <div class="header-right">
-      <div class="score-box">
-        <div class="score-label">スコア</div>
-        <div class="score-value" id="score">0</div>
-        <div class="chain-display" id="chain-text"></div>
-      </div>
-      <div id="pause-btn">⏸</div>
-    </div>
-  </header>
-
-  <div id="canvas-wrap">
-    <canvas id="game" width="288" height="624"></canvas>
-    <div id="side-left">
-      <div class="side-panel" id="hold-panel">
-        <div class="label">HOLD</div>
-        <canvas id="hold-canvas" width="44" height="66"></canvas>
-      </div>
-    </div>
-    <div id="side-right">
-      <div class="side-panel">
-        <div class="label">つぎ</div>
-        <canvas id="next-canvas" width="44" height="66"></canvas>
-      </div>
-    </div>
-  </div>
-
-  <div id="controls">
-    <button class="ctrl-btn" id="btn-left" type="button">←</button>
-    <button class="ctrl-btn" id="btn-rot" type="button">↻</button>
-    <button class="ctrl-btn" id="btn-down" type="button">↓</button>
-    <button class="ctrl-btn wide" id="btn-drop" type="button">⬇</button>
-    <button class="ctrl-btn" id="btn-right" type="button">→</button>
-  </div>
-
-  <div id="ui-overlay">
-    <div class="overlay-title" id="overlay-title">にゃんぷよ</div>
-    <div class="overlay-sub" id="overlay-sub">ねこの顔が落ちてくる<br>かわいいパズルゲーム</div>
-    <button class="btn" id="start-btn" type="button">はじめる</button>
-    <button class="btn secondary hidden" id="resume-btn" type="button" style="display:none">つづける</button>
-    <div class="controls-hint">
-      下のボタン or スワイプで操作<br>
-      ツキを消すと連鎖倍率がアップ！
-    </div>
-  </div>
+<header>
+<div class="title">にゃんぷよ</div>
+<div class="header-right">
+<div class="score-box"><div class="score-label">スコア</div><div class="score-value" id="score">0</div><div class="chain-display" id="chain-text"></div></div>
+<div class="icon-btn" id="pause-btn">⏸</div>
+<div class="icon-btn" id="settings-btn">⚙</div>
 </div>
-
+</header>
+<div id="stage-label" style="display:none"></div>
+<div id="enemy-panel">
+<div id="enemy-name">敵</div>
+<div class="hp-wrap"><div id="enemy-hp-bar"></div></div>
+<div id="enemy-hp-text">0/0</div>
+</div>
+<div id="canvas-wrap">
+<canvas id="game" width="288" height="624"></canvas>
+<div id="side-left"><div class="side-panel" id="hold-panel"><div class="label">HOLD</div><canvas id="hold-canvas" width="44" height="66"></canvas></div></div>
+<div id="side-right"><div class="side-panel"><div class="label">つぎ</div><canvas id="next-canvas" width="44" height="66"></canvas></div></div>
+</div>
+<div id="controls">
+<button class="ctrl-btn" id="btn-left" type="button">←</button>
+<button class="ctrl-btn" id="btn-rot" type="button">↻</button>
+<button class="ctrl-btn" id="btn-down" type="button">↓</button>
+<button class="ctrl-btn wide" id="btn-drop" type="button">⬇</button>
+<button class="ctrl-btn" id="btn-right" type="button">→</button>
+</div>
+<div id="ui-overlay">
+<div class="overlay-title" id="overlay-title">にゃんぷよ</div>
+<div class="overlay-sub" id="overlay-sub">モードを選んでね</div>
+<div id="mode-select">
+<button class="mode-btn selected" id="mode-endless" type="button">エンドレス<small>ハイスコアを目指す</small></button>
+<button class="mode-btn" id="mode-stage" type="button">ステージクリア<small>全10ステージ</small></button>
+<button class="mode-btn" id="mode-battle" type="button">おうち対戦<small>ぬいぐるみや輪ゴムと勝負</small></button>
+</div>
+<div id="mode-info">どこまで続くか挑戦！</div>
+<div class="cat-guide" id="cat-guide">
+<span class="cat-chip">みかん</span><span class="cat-chip">くろ</span><span class="cat-chip">しろ</span>
+<span class="cat-chip">みけ</span><span class="cat-chip">きじ</span><span class="cat-chip">★つき</span>
+</div>
+<div class="stats-box" id="stats-box"></div>
+<button class="btn" id="start-btn" type="button">はじめる</button>
+<button class="btn secondary" id="resume-btn" type="button" style="display:none">つづける</button>
+<div id="settings-panel" style="display:none;width:100%;max-width:300px">
+<div class="settings-row"><span>効果音</span><button class="toggle on" id="toggle-se" type="button"></button></div>
+<div class="settings-row"><span>BGM</span><button class="toggle" id="toggle-bgm" type="button"></button></div>
+</div>
+<div class="controls-hint" id="main-hint">連鎖で敵にダメージ！つきで倍率アップ</div>
+</div>
+</div>
 <script>
-(function () {
-  'use strict';
 
-  var COLS = 6, ROWS = 13;
-  var TYPES = [
-    { id: 0, name: 'みかん', color: '#F4A261', ear: '#E76F51', pattern: 'tabby' },
-    { id: 1, name: 'くろ',   color: '#2D2D2D', ear: '#1A1A1A', pattern: 'solid' },
-    { id: 2, name: 'しろ',   color: '#F8F4F0', ear: '#E8E0D8', pattern: 'solid' },
-    { id: 3, name: 'みけ',   color: '#E9C46A', ear: '#E76F51', pattern: 'calico' },
-    { id: 4, name: 'きじ',   color: '#8B5E3C', ear: '#6B4423', pattern: 'tabby' },
-    { id: 5, name: 'ツキ',   color: '#D4D4D8', ear: '#A1A1AA', pattern: 'hachiware', special: true }
-  ];
-  var TSUKI = 5;
-
-  var canvas, ctx, nextCanvas, nextCtx, holdCanvas, holdCtx;
-  var board = [];
-  var current = null;
-  var nextPair = null;
-  var holdPair = null;
-  var canHold = true;
-  var score = 0;
-  var highScore = 0;
-  var chainCount = 0;
-  var tsukiBonusActive = false; // この連鎖シーケンスでツキボーナス中
-  var gameOver = false;
-  var isPlaying = false;
-  var isPaused = false;
-  var dropTimer = 0;
-  var dropInterval = 700;
-  var lastTime = 0;
-  var cellSize = 48;
-  var animating = false;
-  var particles = [];
-  var floatTexts = [];
-  var churuItem = null;
-  var lockDelay = 0;
-  var maxLockDelay = 380;
-  var audioCtx = null;
-
-  var touchStartX = 0, touchStartY = 0, touchStartTime = 0;
-  var moved = false;
-
-  function init() {
-    canvas = document.getElementById('game');
-    ctx = canvas.getContext('2d');
-    nextCanvas = document.getElementById('next-canvas');
-    nextCtx = nextCanvas.getContext('2d');
-    holdCanvas = document.getElementById('hold-canvas');
-    holdCtx = holdCanvas.getContext('2d');
-
-    try { highScore = parseInt(localStorage.getItem('nyanpuyo_high') || '0', 10) || 0; } catch (e) { highScore = 0; }
-
-    resize();
-    window.addEventListener('resize', function () { setTimeout(resize, 50); });
-    window.addEventListener('orientationchange', function () { setTimeout(resize, 150); });
-
-    bindButton('start-btn', function () { initAudio(); if (isPaused) resumeGame(); else startGame(); });
-    bindButton('resume-btn', function () { resumeGame(); });
-    bindButton('pause-btn', function () { togglePause(); });
-
-    bindControl('btn-left', function () { if (canControl()) move(-1); });
-    bindControl('btn-right', function () { if (canControl()) move(1); });
-    bindControl('btn-rot', function () { if (canControl()) rotate(1); });
-    bindControl('btn-down', function () { if (canControl()) softDrop(); });
-    bindControl('btn-drop', function () { if (canControl()) hardDrop(); });
-
-    // HOLDパネルタップでもホールド
-    var holdPanel = document.getElementById('hold-panel');
-    holdPanel.addEventListener('click', function (e) { e.preventDefault(); if (canControl()) doHold(); });
-    holdPanel.addEventListener('touchend', function (e) { e.preventDefault(); if (canControl()) doHold(); }, { passive: false });
-
-    canvas.addEventListener('touchstart', onTouchStart, { passive: false });
-    canvas.addEventListener('touchmove', onTouchMove, { passive: false });
-    canvas.addEventListener('touchend', onTouchEnd, { passive: false });
-    window.addEventListener('keydown', onKey);
-
-    for (var y = 0; y < ROWS; y++) {
-      board[y] = [];
-      for (var x = 0; x < COLS; x++) board[y][x] = null;
-    }
-    updateOverlayHigh();
-    drawHold();
-    drawBoard();
-    requestAnimationFrame(loop);
-  }
-
-  function bindButton(id, fn) {
-    var el = document.getElementById(id);
-    el.addEventListener('click', function (e) { e.preventDefault(); fn(); });
-    el.addEventListener('touchend', function (e) { e.preventDefault(); fn(); }, { passive: false });
-  }
-
-  function bindControl(id, fn) {
-    var el = document.getElementById(id);
-    var pressed = false;
-    function press(e) {
-      e.preventDefault();
-      if (pressed) return;
-      pressed = true;
-      el.classList.add('active');
-      fn();
-    }
-    function release(e) {
-      e.preventDefault();
-      pressed = false;
-      el.classList.remove('active');
-    }
-    el.addEventListener('touchstart', press, { passive: false });
-    el.addEventListener('touchend', release, { passive: false });
-    el.addEventListener('touchcancel', release, { passive: false });
-    el.addEventListener('mousedown', press);
-    el.addEventListener('mouseup', release);
-    el.addEventListener('mouseleave', release);
-  }
-
-  function canControl() {
-    return isPlaying && !gameOver && !animating && !isPaused && current;
-  }
-
-  function resize() {
-    var wrap = document.getElementById('canvas-wrap');
-    if (!wrap) return;
-    var maxW = Math.min(wrap.clientWidth - 120, 340);
-    var maxH = Math.max(wrap.clientHeight - 8, 280);
-    cellSize = Math.floor(Math.min(maxW / COLS, maxH / ROWS));
-    if (cellSize < 26) cellSize = 26;
-    if (cellSize > 54) cellSize = 54;
-    canvas.width = COLS * cellSize;
-    canvas.height = ROWS * cellSize;
-    canvas.style.width = canvas.width + 'px';
-    canvas.style.height = canvas.height + 'px';
-  }
-
-  function initAudio() {
-    if (audioCtx) return;
-    try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
-  }
-
-  function playSound(type) {
-    if (!audioCtx) return;
-    try {
-      var osc = audioCtx.createOscillator();
-      var gain = audioCtx.createGain();
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      var now = audioCtx.currentTime;
-      if (type === 'move') {
-        osc.frequency.value = 420;
-        gain.gain.setValueAtTime(0.035, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
-        osc.start(now); osc.stop(now + 0.05);
-      } else if (type === 'rotate') {
-        osc.frequency.value = 540;
-        gain.gain.setValueAtTime(0.045, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
-        osc.start(now); osc.stop(now + 0.06);
-      } else if (type === 'lock') {
-        osc.type = 'triangle';
-        osc.frequency.value = 170;
-        gain.gain.setValueAtTime(0.06, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
-        osc.start(now); osc.stop(now + 0.1);
-      } else if (type === 'clear') {
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(580, now);
-        osc.frequency.exponentialRampToValueAtTime(880, now + 0.14);
-        gain.gain.setValueAtTime(0.09, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
-        osc.start(now); osc.stop(now + 0.18);
-      } else if (type === 'chain') {
-        osc.type = 'sine';
-        var base = 520 + chainCount * 70;
-        osc.frequency.setValueAtTime(base, now);
-        osc.frequency.exponentialRampToValueAtTime(base * 1.35, now + 0.16);
-        gain.gain.setValueAtTime(0.11, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
-        osc.start(now); osc.stop(now + 0.2);
-      } else if (type === 'tsuki') {
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(700, now);
-        osc.frequency.exponentialRampToValueAtTime(1200, now + 0.25);
-        gain.gain.setValueAtTime(0.12, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
-        osc.start(now); osc.stop(now + 0.28);
-      } else if (type === 'drop') {
-        osc.type = 'square';
-        osc.frequency.value = 110;
-        gain.gain.setValueAtTime(0.025, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
-        osc.start(now); osc.stop(now + 0.07);
-      }
-    } catch (e) {}
-  }
-
-  function updateOverlayHigh() {
-    var el = document.getElementById('overlay-sub');
-    if (!el || isPlaying) return;
-    if (gameOver) {
-      el.innerHTML = 'スコア：' + score.toLocaleString() +
-        '<br>ハイスコア：' + highScore.toLocaleString() +
-        '<br>また遊んでね！';
-    } else if (isPaused) {
-      el.innerHTML = 'ポーズ中<br>ハイスコア：' + highScore.toLocaleString();
-    } else {
-      el.innerHTML = 'ねこの顔が落ちてくる<br>かわいいパズルゲーム<br><br>ハイスコア：' + highScore.toLocaleString();
-    }
-  }
-
-  function startGame() {
-    board = [];
-    for (var y = 0; y < ROWS; y++) {
-      board[y] = [];
-      for (var x = 0; x < COLS; x++) board[y][x] = null;
-    }
-    score = 0;
-    chainCount = 0;
-    tsukiBonusActive = false;
-    gameOver = false;
-    isPlaying = true;
-    isPaused = false;
-    canHold = true;
-    holdPair = null;
-    churuItem = null;
-    dropInterval = 700;
-    dropTimer = 0;
-    lockDelay = 0;
-    particles = [];
-    floatTexts = [];
-    current = null;
-
-    updateScore();
-    document.getElementById('chain-text').textContent = '';
-    document.getElementById('ui-overlay').classList.add('hidden');
-    document.getElementById('start-btn').style.display = '';
-    document.getElementById('resume-btn').style.display = 'none';
-    document.getElementById('overlay-title').textContent = 'にゃんぷよ';
-
-    nextPair = createPair();
-    drawHold();
-    spawn();
-  }
-
-  function togglePause() {
-    if (!isPlaying || gameOver) return;
-    if (isPaused) resumeGame();
-    else pauseGame();
-  }
-
-  function pauseGame() {
-    if (!isPlaying || gameOver || isPaused) return;
-    isPaused = true;
-    var overlay = document.getElementById('ui-overlay');
-    overlay.classList.remove('hidden');
-    document.getElementById('overlay-title').textContent = 'ポーズ';
-    document.getElementById('start-btn').style.display = 'none';
-    document.getElementById('resume-btn').style.display = '';
-    updateOverlayHigh();
-  }
-
-  function resumeGame() {
-    if (!isPaused) return;
-    isPaused = false;
-    document.getElementById('ui-overlay').classList.add('hidden');
-    document.getElementById('start-btn').style.display = '';
-    document.getElementById('resume-btn').style.display = 'none';
-  }
-
-  function createPair() {
-    function roll() { return Math.random() < 0.07 ? TSUKI : Math.floor(Math.random() * 5); }
-    return { a: { type: roll() }, b: { type: roll() } };
-  }
-
-  function spawn() {
-    current = {
-      a: { type: nextPair.a.type, x: 2, y: 0 },
-      b: { type: nextPair.b.type, x: 3, y: 0 }
-    };
-    nextPair = createPair();
-    canHold = true;
-    lockDelay = 0;
-    tsukiBonusActive = false;
-
-    if (board[0][2] !== null || board[0][3] !== null) {
-      endGame();
-      return;
-    }
-    drawNext();
-  }
-
-  function onKey(e) {
-    if (isPaused && e.key !== 'p' && e.key !== 'P' && e.key !== 'Escape') return;
-    if (!isPlaying || gameOver || animating) {
-      if ((e.key === 'p' || e.key === 'P' || e.key === 'Escape') && isPlaying && !gameOver) togglePause();
-      return;
-    }
-    var key = e.key;
-    if (key === 'ArrowLeft') { e.preventDefault(); move(-1); }
-    if (key === 'ArrowRight') { e.preventDefault(); move(1); }
-    if (key === 'ArrowDown') { e.preventDefault(); softDrop(); }
-    if (key === ' ') { e.preventDefault(); hardDrop(); }
-    if (key === 'z' || key === 'Z' || key === 'x' || key === 'X') { e.preventDefault(); rotate(1); }
-    if (key === 'c' || key === 'C') { e.preventDefault(); doHold(); }
-    if (key === 'p' || key === 'P' || key === 'Escape') { e.preventDefault(); togglePause(); }
-  }
-
-  function onTouchStart(e) {
-    e.preventDefault();
-    if (!canControl()) return;
-    var t = e.touches[0];
-    touchStartX = t.clientX;
-    touchStartY = t.clientY;
-    touchStartTime = Date.now();
-    moved = false;
-  }
-
-  function onTouchMove(e) {
-    e.preventDefault();
-    if (!canControl()) return;
-    var t = e.touches[0];
-    var dx = t.clientX - touchStartX;
-    var dy = t.clientY - touchStartY;
-    if (Math.abs(dx) > cellSize * 0.55) {
-      move(dx > 0 ? 1 : -1);
-      touchStartX = t.clientX;
-      moved = true;
-    }
-    if (dy > cellSize * 0.45) {
-      softDrop();
-      touchStartY = t.clientY;
-      moved = true;
-    }
-  }
-
-  function onTouchEnd(e) {
-    e.preventDefault();
-    if (!canControl()) return;
-    var t = e.changedTouches[0];
-    var dx = t.clientX - touchStartX;
-    var dy = t.clientY - touchStartY;
-    var dt = Date.now() - touchStartTime;
-    if (dy > 50 && dt < 280 && Math.abs(dx) < 60) {
-      hardDrop();
-      return;
-    }
-    if (!moved && Math.abs(dx) < 25 && Math.abs(dy) < 25 && dt < 400) rotate(1);
-  }
-
-  function valid(p) {
-    if (p.x < 0 || p.x >= COLS || p.y >= ROWS) return false;
-    if (p.y < 0) return true;
-    return board[p.y][p.x] === null;
-  }
-
-  function move(dir) {
-    if (!current) return;
-    if (current.single) {
-      var np = { x: current.piece.x + dir, y: current.piece.y };
-      if (valid(np)) {
-        current.piece.x += dir;
-        lockDelay = maxLockDelay;
-        playSound('move');
-      }
-      return;
-    }
-    var na = { x: current.a.x + dir, y: current.a.y };
-    var nb = { x: current.b.x + dir, y: current.b.y };
-    if (valid(na) && valid(nb)) {
-      current.a.x += dir;
-      current.b.x += dir;
-      lockDelay = maxLockDelay;
-      playSound('move');
-    }
-  }
-
-  function softDrop() {
-    if (!current) return;
-
-    if (current.single) {
-      var np = { x: current.piece.x, y: current.piece.y + 1 };
-      if (valid(np)) {
-        current.piece.y++;
-        score += 1;
-        updateScore();
-        lockDelay = 0;
-      } else {
-        if (lockDelay <= 0) lockDelay = maxLockDelay;
-      }
-      return;
-    }
-
-    var aCan = valid({ x: current.a.x, y: current.a.y + 1 });
-    var bCan = valid({ x: current.b.x, y: current.b.y + 1 });
-
-    if (aCan && bCan) {
-      current.a.y++;
-      current.b.y++;
-      score += 1;
-      updateScore();
-      lockDelay = 0;
-      return;
-    }
-
-    if (!aCan && !bCan) {
-      if (lockDelay <= 0) lockDelay = maxLockDelay;
-      return;
-    }
-
-    // 分裂
-    if (!aCan && bCan) {
-      place(current.a);
-      playSound('lock');
-      current = { single: true, piece: { type: current.b.type, x: current.b.x, y: current.b.y } };
-      lockDelay = 0;
-      softDrop();
-      return;
-    }
-    if (aCan && !bCan) {
-      place(current.b);
-      playSound('lock');
-      current = { single: true, piece: { type: current.a.type, x: current.a.x, y: current.a.y } };
-      lockDelay = 0;
-      softDrop();
-      return;
-    }
-  }
-
-  function hardDrop() {
-    if (!current) return;
-    var dist = 0;
-    lockDelay = 0;
-
-    if (current.single) {
-      while (valid({ x: current.piece.x, y: current.piece.y + 1 })) {
-        current.piece.y++;
-        dist++;
-      }
-      score += dist * 2;
-      updateScore();
-      playSound('drop');
-      lockSingle();
-      return;
-    }
-
-    while (true) {
-      var aCan = valid({ x: current.a.x, y: current.a.y + 1 });
-      var bCan = valid({ x: current.b.x, y: current.b.y + 1 });
-      if (aCan && bCan) {
-        current.a.y++;
-        current.b.y++;
-        dist++;
-      } else break;
-    }
-    score += dist * 2;
-    updateScore();
-    playSound('drop');
-
-    var aCan2 = valid({ x: current.a.x, y: current.a.y + 1 });
-    var bCan2 = valid({ x: current.b.x, y: current.b.y + 1 });
-
-    if (!aCan2 && !bCan2) {
-      lockPair();
-    } else if (!aCan2 && bCan2) {
-      place(current.a);
-      var p = { type: current.b.type, x: current.b.x, y: current.b.y };
-      while (valid({ x: p.x, y: p.y + 1 })) p.y++;
-      place(p);
-      current = null;
-      afterLock();
-    } else if (aCan2 && !bCan2) {
-      place(current.b);
-      var p2 = { type: current.a.type, x: current.a.x, y: current.a.y };
-      while (valid({ x: p2.x, y: p2.y + 1 })) p2.y++;
-      place(p2);
-      current = null;
-      afterLock();
-    } else {
-      lockPair();
-    }
-  }
-
-  function rotate(dir) {
-    if (!current || current.single) return;
-    var ax = current.a.x, ay = current.a.y;
-    var ox = current.b.x - ax, oy = current.b.y - ay;
-    var nx = dir > 0 ? -oy : oy;
-    var ny = dir > 0 ? ox : -ox;
-    var kicks = [[0, 0], [-1, 0], [1, 0], [0, -1], [-1, -1], [1, -1], [0, 1]];
-    for (var i = 0; i < kicks.length; i++) {
-      var kx = kicks[i][0], ky = kicks[i][1];
-      var ta = { x: ax + kx, y: ay + ky };
-      var tb = { x: ax + nx + kx, y: ay + ny + ky };
-      if (valid(ta) && valid(tb)) {
-        current.a.x = ta.x; current.a.y = ta.y;
-        current.b.x = tb.x; current.b.y = tb.y;
-        lockDelay = maxLockDelay;
-        playSound('rotate');
-        return;
-      }
-    }
-  }
-
-  function doHold() {
-    if (!canHold || !current || current.single || animating || !isPlaying || isPaused) return;
-    canHold = false;
-    var temp = holdPair;
-    holdPair = { a: { type: current.a.type }, b: { type: current.b.type } };
-    drawHold();
-    if (temp) {
-      current = {
-        a: { type: temp.a.type, x: 2, y: 0 },
-        b: { type: temp.b.type, x: 3, y: 0 }
-      };
-      lockDelay = 0;
-    } else {
-      spawn();
-    }
-  }
-
-  function place(p) {
-    if (p.y >= 0 && p.y < ROWS) board[p.y][p.x] = p.type;
-  }
-
-  function lockPair() {
-    if (!current || current.single) return;
-    place(current.a);
-    place(current.b);
-    current = null;
-    lockDelay = 0;
-    afterLock();
-  }
-
-  function lockSingle() {
-    if (!current || !current.single) return;
-    place(current.piece);
-    current = null;
-    lockDelay = 0;
-    afterLock();
-  }
-
-  function afterLock() {
-    if (Math.random() < 0.04) {
-      churuItem = { col: Math.floor(Math.random() * COLS), row: 0 };
-    }
-    resolve();
-  }
-
-  function resolve() {
-    animating = true;
-    chainCount = 0;
-    tsukiBonusActive = false;
-    resolveStep();
-  }
-
-  function resolveStep() {
-    if (churuItem) {
-      processChuru(function () { afterClear(); });
-      return;
-    }
-    afterClear();
-  }
-
-  function afterClear() {
-    var groups = findGroups();
-    if (groups.length === 0) {
-      animating = false;
-      chainCount = 0;
-      tsukiBonusActive = false;
-      document.getElementById('chain-text').textContent = '';
-      if (score > 5000) dropInterval = 500;
-      if (score > 15000) dropInterval = 380;
-      if (score > 30000) dropInterval = 280;
-      if (!gameOver) spawn();
-      return;
-    }
-
-    chainCount++;
-    var cleared = 0;
-    var hasTsuki = false;
-    var centerX = 0, centerY = 0;
-
-    for (var g = 0; g < groups.length; g++) {
-      var group = groups[g];
-      cleared += group.length;
-      for (var i = 0; i < group.length; i++) {
-        var p = group[i];
-        if (board[p.y][p.x] === TSUKI) hasTsuki = true;
-        centerX += p.x;
-        centerY += p.y;
-        spawnParticles(p.x, p.y, board[p.y][p.x]);
-        board[p.y][p.x] = null;
-      }
-    }
-    centerX = (centerX / cleared) * cellSize + cellSize / 2;
-    centerY = (centerY / cleared) * cellSize + cellSize / 2;
-
-    // ツキ効果：連鎖倍率アップ
-    if (hasTsuki) tsukiBonusActive = true;
-    var chainMul = Math.pow(2, chainCount - 1);
-    if (tsukiBonusActive) chainMul *= 2; // ツキボーナスで倍率2倍
-
-    var points = cleared * 10 * chainMul;
-    score += points;
-    updateScore();
-
-    floatTexts.push({ x: centerX, y: centerY, text: '+' + points, life: 700, maxLife: 700 });
-
-    if (hasTsuki) {
-      floatTexts.push({
-        x: canvas.width / 2,
-        y: canvas.height * 0.22,
-        text: 'ツキボーナス ×2',
-        life: 1000,
-        maxLife: 1000,
-        big: true,
-        special: true
-      });
-      playSound('tsuki');
-    }
-
-    if (chainCount > 1) {
-      var chainLabel = chainCount + ' れんさ！';
-      if (tsukiBonusActive) chainLabel += ' ×2';
-      document.getElementById('chain-text').textContent = chainLabel;
-      playSound('chain');
-      floatTexts.push({
-        x: canvas.width / 2,
-        y: canvas.height * 0.32,
-        text: chainCount + 'れんさ！',
-        life: 900,
-        maxLife: 900,
-        big: true
-      });
-    } else {
-      document.getElementById('chain-text').textContent = tsukiBonusActive ? 'ツキ ×2' : '';
-      if (!hasTsuki) playSound('clear');
-    }
-
-    setTimeout(function () {
-      applyGravity(function () {
-        setTimeout(resolveStep, 70);
-      });
-    }, 280);
-  }
-
-  function findGroups() {
-    var visited = [];
-    for (var y = 0; y < ROWS; y++) {
-      visited[y] = [];
-      for (var x = 0; x < COLS; x++) visited[y][x] = false;
-    }
-    var groups = [];
-    var dirs = [[0, 1], [1, 0], [0, -1], [-1, 0]];
-
-    for (var y = 0; y < ROWS; y++) {
-      for (var x = 0; x < COLS; x++) {
-        if (board[y][x] === null || visited[y][x]) continue;
-        var type = board[y][x];
-        var group = [];
-        var stack = [[x, y]];
-        visited[y][x] = true;
-        while (stack.length) {
-          var cur = stack.pop();
-          var cx = cur[0], cy = cur[1];
-          group.push({ x: cx, y: cy });
-          for (var d = 0; d < 4; d++) {
-            var nx = cx + dirs[d][0];
-            var ny = cy + dirs[d][1];
-            if (nx >= 0 && nx < COLS && ny >= 0 && ny < ROWS &&
-                !visited[ny][nx] && board[ny][nx] === type) {
-              visited[ny][nx] = true;
-              stack.push([nx, ny]);
-            }
-          }
-        }
-        if (group.length >= 4) groups.push(group);
-      }
-    }
-    return groups;
-  }
-
-  function applyGravity(callback) {
-    var moved = true;
-    function step() {
-      if (!moved) {
-        if (callback) callback();
-        return;
-      }
-      moved = false;
-      for (var y = ROWS - 2; y >= 0; y--) {
-        for (var x = 0; x < COLS; x++) {
-          if (board[y][x] !== null && board[y + 1][x] === null) {
-            board[y + 1][x] = board[y][x];
-            board[y][x] = null;
-            moved = true;
-          }
-        }
-      }
-      if (moved) setTimeout(step, 32);
-      else if (callback) callback();
-    }
-    step();
-  }
-
-  function processChuru(callback) {
-    function drop() {
-      if (churuItem.row < ROWS - 1 && board[churuItem.row + 1][churuItem.col] === null) {
-        churuItem.row++;
-        setTimeout(drop, 40);
-      } else {
-        for (var y = ROWS - 1; y >= 0; y--) {
-          if (board[y][churuItem.col] !== null) {
-            spawnParticles(churuItem.col, y, board[y][churuItem.col]);
-            board[y][churuItem.col] = null;
-          }
-        }
-        score += 50;
-        updateScore();
-        churuItem = null;
-        setTimeout(function () { applyGravity(callback); }, 160);
-      }
-    }
-    drop();
-  }
-
-  function endGame() {
-    gameOver = true;
-    isPlaying = false;
-    isPaused = false;
-    current = null;
-    if (score > highScore) {
-      highScore = score;
-      try { localStorage.setItem('nyanpuyo_high', String(highScore)); } catch (e) {}
-    }
-    var overlay = document.getElementById('ui-overlay');
-    overlay.classList.remove('hidden');
-    document.getElementById('overlay-title').textContent = 'ゲームオーバー';
-    document.getElementById('start-btn').style.display = '';
-    document.getElementById('start-btn').textContent = 'もういちど';
-    document.getElementById('resume-btn').style.display = 'none';
-    updateOverlayHigh();
-  }
-
-  function loop(time) {
-    var dt = time - lastTime;
-    lastTime = time;
-    if (dt > 100) dt = 16;
-
-    if (isPlaying && !gameOver && !animating && !isPaused && current) {
-      if (lockDelay > 0) {
-        lockDelay -= dt;
-        if (lockDelay <= 0) {
-          lockDelay = 0;
-          if (current.single) {
-            if (!valid({ x: current.piece.x, y: current.piece.y + 1 })) {
-              playSound('lock');
-              lockSingle();
-            }
-          } else {
-            var aCan = valid({ x: current.a.x, y: current.a.y + 1 });
-            var bCan = valid({ x: current.b.x, y: current.b.y + 1 });
-            if (!aCan && !bCan) {
-              playSound('lock');
-              lockPair();
-            } else if (!aCan || !bCan) {
-              softDrop();
-            }
-          }
-        }
-      } else {
-        dropTimer += dt;
-        if (dropTimer >= dropInterval) {
-          dropTimer = 0;
-          softDrop();
-        }
-      }
-    }
-
-    var newFloats = [];
-    for (var fi = 0; fi < floatTexts.length; fi++) {
-      var ft = floatTexts[fi];
-      ft.life -= dt;
-      ft.y -= dt * 0.04;
-      if (ft.life > 0) newFloats.push(ft);
-    }
-    floatTexts = newFloats;
-
-    var newParticles = [];
-    for (var i = 0; i < particles.length; i++) {
-      var p = particles[i];
-      p.life -= dt;
-      p.x += p.vx * dt * 0.06;
-      p.y += p.vy * dt * 0.06;
-      p.vy += 0.025;
-      if (p.life > 0) newParticles.push(p);
-    }
-    particles = newParticles;
-
-    drawBoard();
-    requestAnimationFrame(loop);
-  }
-
-  // ---- ゴースト（分裂も考慮した簡易シミュレーション）----
-  function getGhostPositions() {
-    if (!current) return [];
-
-    // ボードの一時コピー
-    var tmp = [];
-    for (var y = 0; y < ROWS; y++) {
-      tmp[y] = board[y].slice();
-    }
-
-    function tValid(p) {
-      if (p.x < 0 || p.x >= COLS || p.y >= ROWS) return false;
-      if (p.y < 0) return true;
-      return tmp[p.y][p.x] === null;
-    }
-
-    if (current.single) {
-      var y = current.piece.y;
-      while (tValid({ x: current.piece.x, y: y + 1 })) y++;
-      if (y === current.piece.y) return [];
-      return [{ x: current.piece.x, y: y, type: current.piece.type }];
-    }
-
-    var ax = current.a.x, ay = current.a.y, at = current.a.type;
-    var bx = current.b.x, by = current.b.y, bt = current.b.type;
-
-    // 一緒に落とせるだけ落とす
-    while (true) {
-      var aOk = tValid({ x: ax, y: ay + 1 });
-      var bOk = tValid({ x: bx, y: by + 1 });
-      // 自分同士の衝突
-      if (ax === bx && ay + 1 === by) aOk = false;
-      if (bx === ax && by + 1 === ay) bOk = false;
-      if (aOk && bOk) {
-        ay++; by++;
-      } else break;
-    }
-
-    var result = [];
-
-    // 片方だけまだ落ちるなら、着地した方を仮置きして残りを落とす
-    var aStill = tValid({ x: ax, y: ay + 1 }) && !(ax === bx && ay + 1 === by);
-    var bStill = tValid({ x: bx, y: by + 1 }) && !(bx === ax && by + 1 === ay);
-
-    if (!aStill && !bStill) {
-      result.push({ x: ax, y: ay, type: at });
-      result.push({ x: bx, y: by, type: bt });
-    } else if (!aStill && bStill) {
-      // aを仮置き
-      if (ay >= 0) tmp[ay][ax] = at;
-      while (tValid({ x: bx, y: by + 1 })) by++;
-      result.push({ x: ax, y: ay, type: at });
-      result.push({ x: bx, y: by, type: bt });
-    } else if (aStill && !bStill) {
-      if (by >= 0) tmp[by][bx] = bt;
-      while (tValid({ x: ax, y: ay + 1 })) ay++;
-      result.push({ x: ax, y: ay, type: at });
-      result.push({ x: bx, y: by, type: bt });
-    }
-
-    // 現在位置と同じならゴースト不要
-    if (result.length === 2 &&
-        result[0].x === current.a.x && result[0].y === current.a.y &&
-        result[1].x === current.b.x && result[1].y === current.b.y) {
-      return [];
-    }
-    return result;
-  }
-
-  function drawGhost() {
-    var ghosts = getGhostPositions();
-    for (var i = 0; i < ghosts.length; i++) {
-      var g = ghosts[i];
-      var cx = g.x * cellSize + cellSize / 2;
-      var cy = g.y * cellSize + cellSize / 2;
-      var r = cellSize * 0.4;
-      ctx.globalAlpha = 0.25;
-      ctx.beginPath();
-      ctx.arc(cx, cy, r, 0, Math.PI * 2);
-      ctx.fillStyle = TYPES[g.type].color;
-      ctx.fill();
-      ctx.globalAlpha = 0.4;
-      ctx.strokeStyle = TYPES[g.type].color;
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-      ctx.globalAlpha = 1;
-    }
-  }
-
-  function drawBoard() {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-    ctx.strokeStyle = 'rgba(232, 90, 79, 0.07)';
-    ctx.lineWidth = 1;
-    for (var x = 0; x <= COLS; x++) {
-      ctx.beginPath();
-      ctx.moveTo(x * cellSize + 0.5, 0);
-      ctx.lineTo(x * cellSize + 0.5, ROWS * cellSize);
-      ctx.stroke();
-    }
-    for (var y = 0; y <= ROWS; y++) {
-      ctx.beginPath();
-      ctx.moveTo(0, y * cellSize + 0.5);
-      ctx.lineTo(COLS * cellSize, y * cellSize + 0.5);
-      ctx.stroke();
-    }
-
-    for (var y = 0; y < ROWS; y++) {
-      for (var x = 0; x < COLS; x++) {
-        if (board[y][x] !== null) {
-          drawCat(ctx, x * cellSize + cellSize / 2, y * cellSize + cellSize / 2, cellSize * 0.42, board[y][x]);
-        }
-      }
-    }
-
-    if (current && !animating && !isPaused) drawGhost();
-
-    if (current && !animating) {
-      if (current.single) {
-        drawCat(ctx, current.piece.x * cellSize + cellSize / 2, current.piece.y * cellSize + cellSize / 2, cellSize * 0.42, current.piece.type);
-      } else {
-        drawCat(ctx, current.a.x * cellSize + cellSize / 2, current.a.y * cellSize + cellSize / 2, cellSize * 0.42, current.a.type);
-        drawCat(ctx, current.b.x * cellSize + cellSize / 2, current.b.y * cellSize + cellSize / 2, cellSize * 0.42, current.b.type);
-      }
-    }
-
-    if (churuItem) {
-      drawChuru(ctx, churuItem.col * cellSize + cellSize / 2, churuItem.row * cellSize + cellSize / 2, cellSize * 0.32);
-    }
-
-    for (var fi = 0; fi < floatTexts.length; fi++) {
-      var ft = floatTexts[fi];
-      var alpha = Math.min(1, ft.life / 200);
-      ctx.globalAlpha = alpha;
-      ctx.fillStyle = ft.special ? '#C9A227' : (ft.big ? '#e85a4f' : '#264653');
-      ctx.font = (ft.big ? 'bold 20px' : 'bold 15px') + ' -apple-system, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(ft.text, ft.x, ft.y);
-    }
-    ctx.globalAlpha = 1;
-
-    for (var i = 0; i < particles.length; i++) {
-      var p = particles[i];
-      ctx.globalAlpha = Math.max(0, p.life / 400);
-      ctx.fillStyle = p.color;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.globalAlpha = 1;
-  }
-
-  function drawCat(c, cx, cy, r, typeId) {
-    var t = TYPES[typeId];
-    c.beginPath();
-    c.arc(cx, cy, r, 0, Math.PI * 2);
-    c.fillStyle = t.color;
-    c.fill();
-    c.strokeStyle = 'rgba(0,0,0,0.12)';
-    c.lineWidth = 1.5;
-    c.stroke();
-
-    c.fillStyle = t.ear;
-    c.beginPath();
-    c.moveTo(cx - r * 0.45, cy - r * 0.3);
-    c.lineTo(cx - r * 0.68, cy - r * 0.3 - r * 0.55);
-    c.lineTo(cx - r * 0.15, cy - r * 0.45);
-    c.closePath();
-    c.fill();
-    c.beginPath();
-    c.moveTo(cx + r * 0.45, cy - r * 0.3);
-    c.lineTo(cx + r * 0.68, cy - r * 0.3 - r * 0.55);
-    c.lineTo(cx + r * 0.15, cy - r * 0.45);
-    c.closePath();
-    c.fill();
-
-    if (t.pattern === 'hachiware') {
-      c.fillStyle = '#2D2D2D';
-      ellipseFill(c, cx - r * 0.28, cy - r * 0.05, r * 0.28, r * 0.38);
-      ellipseFill(c, cx + r * 0.28, cy - r * 0.05, r * 0.28, r * 0.38);
-      c.fillStyle = t.color;
-      ellipseFill(c, cx, cy - r * 0.15, r * 0.22, r * 0.3);
-    }
-    if (t.pattern === 'calico') {
-      c.fillStyle = '#E76F51';
-      ellipseFill(c, cx - r * 0.25, cy - r * 0.1, r * 0.25, r * 0.3);
-      c.fillStyle = '#2D2D2D';
-      ellipseFill(c, cx + r * 0.3, cy + r * 0.15, r * 0.22, r * 0.25);
-    }
-    if (t.pattern === 'tabby') {
-      c.strokeStyle = 'rgba(0,0,0,0.18)';
-      c.lineWidth = r * 0.1;
-      c.beginPath();
-      c.moveTo(cx - r * 0.3, cy - r * 0.35);
-      c.quadraticCurveTo(cx, cy - r * 0.15, cx + r * 0.3, cy - r * 0.35);
-      c.stroke();
-      c.beginPath();
-      c.moveTo(cx - r * 0.22, cy - r * 0.08);
-      c.quadraticCurveTo(cx, cy + r * 0.05, cx + r * 0.22, cy - r * 0.08);
-      c.stroke();
-    }
-
-    var eyeY = cy - r * 0.05;
-    var eyeR = r * 0.13;
-    c.fillStyle = (typeId === 1) ? '#F4D35E' : (typeId === 2 ? '#3B82F6' : '#2D2D2D');
-    c.beginPath();
-    c.arc(cx - r * 0.28, eyeY, eyeR, 0, Math.PI * 2);
-    c.arc(cx + r * 0.28, eyeY, eyeR, 0, Math.PI * 2);
-    c.fill();
-    c.fillStyle = '#fff';
-    c.beginPath();
-    c.arc(cx - r * 0.28 + eyeR * 0.3, eyeY - eyeR * 0.3, eyeR * 0.35, 0, Math.PI * 2);
-    c.arc(cx + r * 0.28 + eyeR * 0.3, eyeY - eyeR * 0.3, eyeR * 0.35, 0, Math.PI * 2);
-    c.fill();
-
-    c.fillStyle = '#E8A0A0';
-    c.beginPath();
-    c.moveTo(cx, cy + r * 0.12);
-    c.lineTo(cx - r * 0.09, cy + r * 0.22);
-    c.lineTo(cx + r * 0.09, cy + r * 0.22);
-    c.closePath();
-    c.fill();
-
-    c.strokeStyle = 'rgba(0,0,0,0.22)';
-    c.lineWidth = 1.2;
-    c.beginPath();
-    c.moveTo(cx, cy + r * 0.22);
-    c.quadraticCurveTo(cx - r * 0.14, cy + r * 0.34, cx - r * 0.24, cy + r * 0.27);
-    c.moveTo(cx, cy + r * 0.22);
-    c.quadraticCurveTo(cx + r * 0.14, cy + r * 0.34, cx + r * 0.24, cy + r * 0.27);
-    c.stroke();
-
-    if (t.special) {
-      c.fillStyle = 'rgba(255, 200, 50, 0.9)';
-      c.beginPath();
-      c.arc(cx + r * 0.55, cy - r * 0.55, r * 0.16, 0, Math.PI * 2);
-      c.fill();
-    }
-  }
-
-  function ellipseFill(c, cx, cy, rx, ry) {
-    c.beginPath();
-    if (c.ellipse) {
-      c.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
-    } else {
-      c.save();
-      c.translate(cx, cy);
-      c.scale(1, ry / rx);
-      c.arc(0, 0, rx, 0, Math.PI * 2);
-      c.restore();
-    }
-    c.fill();
-  }
-
-  function drawChuru(c, cx, cy, r) {
-    c.fillStyle = '#F97316';
-    roundRectPath(c, cx - r * 0.5, cy - r * 1.1, r, r * 2.2, r * 0.3);
-    c.fill();
-    c.fillStyle = '#FDBA74';
-    roundRectPath(c, cx - r * 0.35, cy - r * 0.9, r * 0.7, r * 1.6, r * 0.2);
-    c.fill();
-    c.fillStyle = '#fff';
-    c.font = 'bold ' + Math.max(10, r * 0.55) + 'px sans-serif';
-    c.textAlign = 'center';
-    c.textBaseline = 'middle';
-    c.fillText('ちゅ', cx, cy);
-  }
-
-  function roundRectPath(c, x, y, w, h, rad) {
-    c.beginPath();
-    c.moveTo(x + rad, y);
-    c.lineTo(x + w - rad, y);
-    c.quadraticCurveTo(x + w, y, x + w, y + rad);
-    c.lineTo(x + w, y + h - rad);
-    c.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
-    c.lineTo(x + rad, y + h);
-    c.quadraticCurveTo(x, y + h, x, y + h - rad);
-    c.lineTo(x, y + rad);
-    c.quadraticCurveTo(x, y, x + rad, y);
-    c.closePath();
-  }
-
-  function drawNext() {
-    nextCtx.clearRect(0, 0, 44, 66);
-    if (!nextPair) return;
-    var r = 12;
-    drawCat(nextCtx, 22, 18, r, nextPair.a.type);
-    drawCat(nextCtx, 22, 48, r, nextPair.b.type);
-  }
-
-  function drawHold() {
-    holdCtx.clearRect(0, 0, 44, 66);
-    if (!holdPair) return;
-    var r = 12;
-    drawCat(holdCtx, 22, 18, r, holdPair.a.type);
-    drawCat(holdCtx, 22, 48, r, holdPair.b.type);
-  }
-
-  function spawnParticles(gx, gy, typeId) {
-    var cx = gx * cellSize + cellSize / 2;
-    var cy = gy * cellSize + cellSize / 2;
-    var color = TYPES[typeId].color;
-    for (var i = 0; i < 7; i++) {
-      particles.push({
-        x: cx, y: cy,
-        vx: (Math.random() - 0.5) * 5.5,
-        vy: (Math.random() - 0.85) * 4.5,
-        r: 2 + Math.random() * 2.5,
-        color: color,
-        life: 280 + Math.random() * 180
-      });
-    }
-  }
-
-  function updateScore() {
-    document.getElementById('score').textContent = score.toLocaleString();
-  }
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
-  } else {
-    init();
-  }
+(function(){
+'use strict';
+var COLS=6,ROWS=13,OJAMA=-1,TSUKI=5;
+var TYPES=[
+{id:0,name:'みかん',color:'#F4A261',ear:'#E76F51',pattern:'tabby'},
+{id:1,name:'くろ',color:'#2D2D2D',ear:'#1A1A1A',pattern:'solid'},
+{id:2,name:'しろ',color:'#F8F4F0',ear:'#E8E0D8',pattern:'solid'},
+{id:3,name:'みけ',color:'#E9C46A',ear:'#E76F51',pattern:'calico'},
+{id:4,name:'きじ',color:'#8B5E3C',ear:'#6B4423',pattern:'tabby'},
+{id:5,name:'つき',color:'#D4D4D8',ear:'#A1A1AA',pattern:'hachiware',special:true}
+];
+// 敵キャラ（家の中）
+var ENEMIES=[
+{id:'gomu',name:'輪ゴム',emoji:'⭕',hp:3,color:'#F59E0B',line:'ぴよん！'},
+{id:'nuigurumi',name:'くまのぬいぐるみ',emoji:'🧸',hp:5,color:'#A16207',line:'もふもふ…'},
+{id:'ito',name:'毛糸玉',emoji:'🧶',hp:4,color:'#EC4899',line:'ころころ〜'},
+{id:'hako',name:'ダンボール',emoji:'📦',hp:6,color:'#D97706',line:'ガサガサ'},
+{id:'remo',name:'リモコン',emoji:'📱',hp:4,color:'#64748B',line:'ピピッ'},
+{id:'soujiki',name:'掃除機',emoji:'💨',hp:8,color:'#475569',line:'ブオオオ'},
+{id:'curtain',name:'カーテン',emoji:'🪟',hp:7,color:'#8B5CF6',line:'ひらひら'},
+{id:'king',name:'キング段ボール',emoji:'👑',hp:12,color:'#B45309',line:'ダンボールの王だ！'}
+];
+// ステージ定義: goal type score|chain|clear_ojama|survive, value, enemy optional
+var STAGES=[
+{id:1,title:'はじめてのたたかい',desc:'スコア500を目指そう',goal:'score',value:500,enemy:null},
+{id:2,title:'輪ゴムあらわる',desc:'輪ゴムを3回攻撃で倒せ',goal:'defeat',value:3,enemy:'gomu'},
+{id:3,title:'3れんさチャレンジ',desc:'1回のプレイで3連鎖',goal:'chain',value:3,enemy:null},
+{id:4,title:'ぬいぐるみと勝負',desc:'くまのぬいぐるみを倒せ',goal:'defeat',value:5,enemy:'nuigurumi'},
+{id:5,title:'毛糸玉ころころ',desc:'毛糸玉を倒せ・スコア800',goal:'defeat',value:4,enemy:'ito'},
+{id:6,title:'おじゃまだらけ',desc:'ねこじゃらしをすべて消す',goal:'clear_ojama',value:0,enemy:null,preOjama:8},
+{id:7,title:'ダンボール防衛',desc:'ダンボールを倒せ',goal:'defeat',value:6,enemy:'hako'},
+{id:8,title:'5れんさマスター',desc:'5連鎖を決めろ',goal:'chain',value:5,enemy:null},
+{id:9,title:'リモコン争奪戦',desc:'リモコンを倒せ',goal:'defeat',value:4,enemy:'remo'},
+{id:10,title:'最終決戦',desc:'キング段ボールを倒せ',goal:'defeat',value:12,enemy:'king'}
+];
+
+var canvas,ctx,nextCanvas,nextCtx,holdCanvas,holdCtx;
+var board=[],current=null,nextPair=null,holdPair=null,canHold=true;
+var score=0,highScore=0,chainCount=0,maxChain=0,tsukiBonusActive=false;
+var gameOver=false,isPlaying=false,isPaused=false,settingsOpen=false,modeSelect=true;
+var gameMode='endless'; // endless | stage | battle
+var stageIndex=0,stageCleared=false,enemyHp=0,enemyMaxHp=0,enemyObj=null;
+var dropTimer=0,dropInterval=700,lastTime=0,cellSize=48,animating=false;
+var particles=[],floatTexts=[],popping=[],churuItem=null;
+var lockDelay=0,maxLockDelay=380,audioCtx=null,shakeTime=0;
+var softDropHold=false,softDropTimer=0,seEnabled=true,bgmEnabled=false,bgmTimer=null;
+var gamesPlayed=0,totalCleared=0,pendingOjama=0,stageProgress=0;
+var touchStartX=0,touchStartY=0,touchStartTime=0,moved=false;
+
+function init(){
+canvas=document.getElementById('game');ctx=canvas.getContext('2d');
+nextCanvas=document.getElementById('next-canvas');nextCtx=nextCanvas.getContext('2d');
+holdCanvas=document.getElementById('hold-canvas');holdCtx=holdCanvas.getContext('2d');
+try{
+highScore=+localStorage.getItem('nyanpuyo_high')||0;
+gamesPlayed=+localStorage.getItem('nyanpuyo_games')||0;
+totalCleared=+localStorage.getItem('nyanpuyo_cleared')||0;
+stageProgress=+localStorage.getItem('nyanpuyo_stage')||0;
+seEnabled=localStorage.getItem('nyanpuyo_se')!=='0';
+bgmEnabled=localStorage.getItem('nyanpuyo_bgm')==='1';
+}catch(e){}
+updateToggles();resize();
+window.addEventListener('resize',function(){setTimeout(resize,50)});
+window.addEventListener('orientationchange',function(){setTimeout(resize,150)});
+bindBtn('start-btn',onStartClick);
+bindBtn('resume-btn',resumeGame);
+bindBtn('pause-btn',togglePause);
+bindBtn('settings-btn',toggleSettings);
+bindBtn('mode-endless',function(){selectMode('endless')});
+bindBtn('mode-stage',function(){selectMode('stage')});
+bindBtn('mode-battle',function(){selectMode('battle')});
+document.getElementById('toggle-se').onclick=function(){seEnabled=!seEnabled;try{localStorage.setItem('nyanpuyo_se',seEnabled?'1':'0')}catch(e){}updateToggles()};
+document.getElementById('toggle-bgm').onclick=function(){bgmEnabled=!bgmEnabled;try{localStorage.setItem('nyanpuyo_bgm',bgmEnabled?'1':'0')}catch(e){}updateToggles();initAudio();if(bgmEnabled&&isPlaying&&!isPaused)startBgm();else stopBgm()};
+bindCtrl('btn-left',function(){if(canControl())move(-1)},false);
+bindCtrl('btn-right',function(){if(canControl())move(1)},false);
+bindCtrl('btn-rot',function(){if(canControl())rotate(1)},false);
+bindCtrl('btn-down',function(){if(canControl())softDrop()},true);
+bindCtrl('btn-drop',function(){if(canControl())hardDrop()},false);
+var hp=document.getElementById('hold-panel');
+hp.onclick=function(e){e.preventDefault();if(canControl())doHold()};
+hp.addEventListener('touchend',function(e){e.preventDefault();if(canControl())doHold()},{passive:false});
+canvas.addEventListener('touchstart',onTouchStart,{passive:false});
+canvas.addEventListener('touchmove',onTouchMove,{passive:false});
+canvas.addEventListener('touchend',onTouchEnd,{passive:false});
+window.addEventListener('keydown',onKey);
+for(var y=0;y<ROWS;y++){board[y]=[];for(var x=0;x<COLS;x++)board[y][x]=null}
+showModeSelect();drawHold();drawBoard();requestAnimationFrame(loop);
+}
+function selectMode(m){gameMode=m;document.querySelectorAll('.mode-btn').forEach(function(b){b.classList.remove('selected')});
+var el=document.getElementById('mode-'+m);if(el)el.classList.add('selected');
+var info=document.getElementById('mode-info');
+if(m==='endless')info.textContent='どこまで続くか挑戦！ハイスコアを目指そう';
+else if(m==='stage')info.textContent='ステージ'+(Math.min(stageProgress,STAGES.length-1)+1)+'までクリア済み / 全'+STAGES.length+'ステージ';
+else info.textContent='家の中の強敵と対決！連鎖でダメージを与えよう';
+}
+function showModeSelect(){
+modeSelect=true;isPlaying=false;gameOver=false;isPaused=false;settingsOpen=false;
+document.getElementById('ui-overlay').classList.remove('hidden');
+document.getElementById('overlay-title').textContent='にゃんぷよ';
+document.getElementById('overlay-sub').textContent='モードを選んでね';
+document.getElementById('mode-select').style.display='flex';
+document.getElementById('cat-guide').style.display='flex';
+document.getElementById('stats-box').style.display='block';
+document.getElementById('main-hint').style.display='block';
+document.getElementById('settings-panel').style.display='none';
+document.getElementById('start-btn').style.display='';
+document.getElementById('start-btn').textContent='はじめる';
+document.getElementById('resume-btn').style.display='none';
+document.getElementById('enemy-panel').style.display='none';
+document.getElementById('stats-box').innerHTML='プレイ：'+gamesPlayed+'　総消去：'+totalCleared.toLocaleString()+'<br>ハイスコア：'+highScore.toLocaleString()+'　ステージ：'+stageProgress+'/'+STAGES.length;
+selectMode(gameMode||'endless');
+}
+function onStartClick(){
+initAudio();
+if(isPaused){resumeGame();return}
+if(settingsOpen){settingsOpen=false;updateOverlay();return}
+if(modeSelect||gameOver||!isPlaying)startGame();
+}
+function updateToggles(){
+var se=document.getElementById('toggle-se'),bgm=document.getElementById('toggle-bgm');
+if(seEnabled)se.classList.add('on');else se.classList.remove('on');
+if(bgmEnabled)bgm.classList.add('on');else bgm.classList.remove('on');
+}
+function bindBtn(id,fn){var el=document.getElementById(id);if(!el)return;el.onclick=function(e){e.preventDefault();fn()};el.addEventListener('touchend',function(e){e.preventDefault();fn()},{passive:false})}
+function bindCtrl(id,fn,holdable){
+var el=document.getElementById(id);if(!el)return;var pressed=false;
+function press(e){e.preventDefault();if(pressed)return;pressed=true;el.classList.add('active');if(holdable){softDropHold=true;softDropTimer=0}fn()}
+function release(e){e.preventDefault();pressed=false;el.classList.remove('active');if(holdable)softDropHold=false}
+el.addEventListener('touchstart',press,{passive:false});
+el.addEventListener('touchend',release,{passive:false});
+el.addEventListener('touchcancel',release,{passive:false});
+el.addEventListener('mousedown',press);el.addEventListener('mouseup',release);el.addEventListener('mouseleave',release);
+}
+function canControl(){return isPlaying&&!gameOver&&!animating&&!isPaused&&!stageCleared&&current}
+function resize(){
+var wrap=document.getElementById('canvas-wrap');if(!wrap)return;
+var maxW=Math.min(wrap.clientWidth-110,340),maxH=Math.max(wrap.clientHeight-6,240);
+cellSize=Math.floor(Math.min(maxW/COLS,maxH/ROWS));
+if(cellSize<22)cellSize=22;if(cellSize>54)cellSize=54;
+canvas.width=COLS*cellSize;canvas.height=ROWS*cellSize;
+canvas.style.width=canvas.width+'px';canvas.style.height=canvas.height+'px';
+}
+function initAudio(){if(audioCtx)return;try{audioCtx=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}
+function playSound(type){
+if(!seEnabled||!audioCtx)return;
+try{
+var osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
+osc.connect(gain);gain.connect(audioCtx.destination);var now=audioCtx.currentTime;
+var map={move:[420,0.03,0.05],rotate:[540,0.04,0.06],lock:[170,0.05,0.1,'triangle'],drop:[110,0.02,0.07,'square'],ojama:[90,0.06,0.15,'triangle']};
+if(map[type]){var m=map[type];osc.type=m[3]||'sine';osc.frequency.value=m[0];gain.gain.setValueAtTime(m[1],now);gain.gain.exponentialRampToValueAtTime(0.001,now+m[2]);osc.start(now);osc.stop(now+m[2])}
+else if(type==='clear'){osc.type='sine';osc.frequency.setValueAtTime(580,now);osc.frequency.exponentialRampToValueAtTime(880,now+0.14);gain.gain.setValueAtTime(0.08,now);gain.gain.exponentialRampToValueAtTime(0.001,now+0.18);osc.start(now);osc.stop(now+0.18)}
+else if(type==='chain'){osc.type='sine';var base=520+chainCount*70;osc.frequency.setValueAtTime(base,now);osc.frequency.exponentialRampToValueAtTime(base*1.35,now+0.16);gain.gain.setValueAtTime(0.1,now);gain.gain.exponentialRampToValueAtTime(0.001,now+0.2);osc.start(now);osc.stop(now+0.2)}
+else if(type==='tsuki'){osc.type='sine';osc.frequency.setValueAtTime(700,now);osc.frequency.exponentialRampToValueAtTime(1200,now+0.25);gain.gain.setValueAtTime(0.11,now);gain.gain.exponentialRampToValueAtTime(0.001,now+0.28);osc.start(now);osc.stop(now+0.28)}
+else if(type==='win'){osc.type='sine';osc.frequency.setValueAtTime(523,now);osc.frequency.setValueAtTime(659,now+0.12);osc.frequency.setValueAtTime(784,now+0.24);gain.gain.setValueAtTime(0.1,now);gain.gain.exponentialRampToValueAtTime(0.001,now+0.5);osc.start(now);osc.stop(now+0.5)}
+else if(type==='hit'){osc.type='square';osc.frequency.value=200;gain.gain.setValueAtTime(0.08,now);gain.gain.exponentialRampToValueAtTime(0.001,now+0.12);osc.start(now);osc.stop(now+0.12)}
+}catch(e){}
+}
+function startBgm(){
+if(!bgmEnabled||!audioCtx||bgmTimer)return;
+var notes=[262,294,330,294,262,220,247,262],i=0;
+function tick(){if(!bgmEnabled||!isPlaying||isPaused){bgmTimer=null;return}
+try{var osc=audioCtx.createOscillator(),g=audioCtx.createGain();osc.connect(g);g.connect(audioCtx.destination);osc.type='sine';osc.frequency.value=notes[i%notes.length];var now=audioCtx.currentTime;g.gain.setValueAtTime(0.025,now);g.gain.linearRampToValueAtTime(0,now+0.28);osc.start(now);osc.stop(now+0.3)}catch(e){}
+i++;bgmTimer=setTimeout(tick,350)}
+tick();
+}
+function stopBgm(){if(bgmTimer){clearTimeout(bgmTimer);bgmTimer=null}}
+function updateOverlay(){
+if(modeSelect)return;
+var el=document.getElementById('overlay-sub'),stats=document.getElementById('stats-box');
+var guide=document.getElementById('cat-guide'),hint=document.getElementById('main-hint');
+var settings=document.getElementById('settings-panel'),modes=document.getElementById('mode-select');
+modes.style.display='none';
+if(settingsOpen){
+guide.style.display='none';stats.style.display='none';hint.style.display='none';settings.style.display='';
+document.getElementById('overlay-title').textContent='設定';
+document.getElementById('start-btn').style.display=isPlaying?'none':'';
+document.getElementById('resume-btn').style.display=isPaused?'':'none';el.textContent='';return;
+}
+settings.style.display='none';
+if(stageCleared){
+guide.style.display='none';hint.style.display='none';stats.style.display='none';
+document.getElementById('overlay-title').textContent='ステージクリア！';
+el.innerHTML=(enemyObj?enemyObj.name+'を倒した！<br>':'')+'スコア：'+score.toLocaleString();
+document.getElementById('start-btn').textContent=stageIndex+1<STAGES.length?'次のステージ':'ステージ選択へ';
+document.getElementById('start-btn').style.display='';
+document.getElementById('resume-btn').style.display='none';
+return;
+}
+if(gameOver){
+guide.style.display='none';hint.style.display='none';
+stats.style.display='block';
+stats.innerHTML='最大連鎖：'+maxChain;
+document.getElementById('overlay-title').textContent='ゲームオーバー';
+el.innerHTML='スコア：'+score.toLocaleString()+(enemyObj?'<br>'+enemyObj.name+' HP残'+Math.max(0,enemyHp):'');
+document.getElementById('start-btn').textContent='もういちど';
+document.getElementById('start-btn').style.display='';
+document.getElementById('resume-btn').style.display='none';
+}else if(isPaused){
+guide.style.display='none';hint.style.display='none';stats.style.display='none';
+el.textContent='ポーズ中';document.getElementById('overlay-title').textContent='ポーズ';
+document.getElementById('start-btn').style.display='none';
+document.getElementById('resume-btn').style.display='';
+}
+}
+function toggleSettings(){
+settingsOpen=!settingsOpen;modeSelect=false;
+if(settingsOpen){document.getElementById('ui-overlay').classList.remove('hidden');if(isPlaying&&!isPaused&&!gameOver){isPaused=true;stopBgm()}}
+else if(isPlaying&&!gameOver&&!stageCleared){document.getElementById('ui-overlay').classList.add('hidden');isPaused=false;if(bgmEnabled)startBgm()}
+else if(!isPlaying)showModeSelect();
+updateOverlay();
+}
+function startGame(){
+if(stageCleared&&gameMode==='stage'){
+if(stageIndex+1<STAGES.length){stageIndex++;stageCleared=false}
+else{showModeSelect();return}
+}
+board=[];for(var y=0;y<ROWS;y++){board[y]=[];for(var x=0;x<COLS;x++)board[y][x]=null}
+score=0;chainCount=0;maxChain=0;tsukiBonusActive=false;gameOver=false;isPlaying=true;isPaused=false;settingsOpen=false;modeSelect=false;stageCleared=false;
+canHold=true;holdPair=null;churuItem=null;dropInterval=700;dropTimer=0;lockDelay=0;shakeTime=0;softDropHold=false;pendingOjama=0;
+particles=[];floatTexts=[];popping=[];current=null;enemyObj=null;enemyHp=0;enemyMaxHp=0;
+gamesPlayed++;try{localStorage.setItem('nyanpuyo_games',String(gamesPlayed))}catch(e){}
+
+if(gameMode==='stage'){
+if(stageIndex>=STAGES.length)stageIndex=Math.min(stageProgress,STAGES.length-1);
+var st=STAGES[stageIndex];
+if(st.preOjama){for(var i=0;i<st.preOjama;i++){var c=i%COLS;var r=ROWS-1-Math.floor(i/COLS);if(r>=0)board[r][c]=OJAMA}}
+if(st.enemy){for(var ei=0;ei<ENEMIES.length;ei++)if(ENEMIES[ei].id===st.enemy){enemyObj=ENEMIES[ei];enemyMaxHp=st.value;enemyHp=st.value;break}}
+document.getElementById('stage-label').textContent='St.'+st.id+' '+st.title;
+document.getElementById('stage-label').style.display='block';
+}else if(gameMode==='battle'){
+var bi=Math.min(ENEMIES.length-1,Math.floor(Math.random()*ENEMIES.length));
+// 序盤は弱い敵
+if(gamesPlayed<5)bi=Math.floor(Math.random()*3);
+enemyObj=ENEMIES[bi];enemyMaxHp=enemyObj.hp;enemyHp=enemyObj.hp;
+document.getElementById('stage-label').textContent='VS '+enemyObj.name;
+document.getElementById('stage-label').style.display='block';
+}else{
+document.getElementById('stage-label').style.display='none';
+}
+updateEnemyPanel();
+updateScore();document.getElementById('chain-text').textContent='';
+document.getElementById('ui-overlay').classList.add('hidden');
+document.getElementById('mode-select').style.display='none';
+nextPair=createPair();drawHold();spawn();if(bgmEnabled)startBgm();
+}
+function updateEnemyPanel(){
+var pan=document.getElementById('enemy-panel');
+if(!enemyObj||(!isPlaying&&!stageCleared)){pan.style.display='none';return}
+pan.style.display='block';
+document.getElementById('enemy-name').textContent=enemyObj.emoji+' '+enemyObj.name;
+var pct=Math.max(0,enemyHp/enemyMaxHp*100);
+document.getElementById('enemy-hp-bar').style.width=pct+'%';
+document.getElementById('enemy-hp-text').textContent=Math.max(0,enemyHp)+'/'+enemyMaxHp;
+}
+function togglePause(){if(!isPlaying||gameOver||stageCleared)return;if(isPaused)resumeGame();else pauseGame()}
+function pauseGame(){if(!isPlaying||gameOver||isPaused)return;isPaused=true;settingsOpen=false;modeSelect=false;stopBgm();document.getElementById('ui-overlay').classList.remove('hidden');updateOverlay()}
+function resumeGame(){if(!isPaused&&!settingsOpen)return;isPaused=false;settingsOpen=false;document.getElementById('ui-overlay').classList.add('hidden');if(bgmEnabled)startBgm()}
+function createPair(){function roll(){return Math.random()<0.07?TSUKI:Math.floor(Math.random()*5)}return{a:{type:roll()},b:{type:roll()}}}
+function spawn(){
+if(pendingOjama>0){dropOjama(pendingOjama);pendingOjama=0}
+current={a:{type:nextPair.a.type,x:2,y:0},b:{type:nextPair.b.type,x:3,y:0}};
+nextPair=createPair();canHold=true;lockDelay=0;tsukiBonusActive=false;
+if(board[0][2]!==null||board[0][3]!==null){endGame();return}
+drawNext();
+}
+function dropOjama(count){
+var cols=[0,1,2,3,4,5];
+for(var i=cols.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=cols[i];cols[i]=cols[j];cols[j]=t}
+var placed=0;
+for(var c=0;c<cols.length&&placed<count;c++){
+var col=cols[c];
+for(var row=0;row<ROWS;row++){
+if(board[row][col]===null){var y=row;while(y+1<ROWS&&board[y+1][col]===null)y++;board[y][col]=OJAMA;placed++;break}
+}
+}
+if(placed>0)playSound('ojama');
+}
+function boardDanger(){for(var y=0;y<3;y++)for(var x=0;x<COLS;x++)if(board[y][x]!==null)return true;return false}
+function checkStageClear(){
+if(gameMode!=='stage'&&gameMode!=='battle')return;
+var st=gameMode==='stage'?STAGES[stageIndex]:null;
+if(gameMode==='battle'||(st&&st.goal==='defeat')){
+if(enemyHp<=0){onStageClear();return}
+}
+if(st){
+if(st.goal==='score'&&score>=st.value)onStageClear();
+else if(st.goal==='chain'&&maxChain>=st.value)onStageClear();
+else if(st.goal==='clear_ojama'){
+var left=0;for(var y=0;y<ROWS;y++)for(var x=0;x<COLS;x++)if(board[y][x]===OJAMA)left++;
+if(left===0)onStageClear();
+}
+}
+}
+function onStageClear(){
+if(stageCleared)return;
+stageCleared=true;isPlaying=false;current=null;stopBgm();playSound('win');
+if(gameMode==='stage'){
+var next=stageIndex+1;
+if(next>stageProgress){stageProgress=next;try{localStorage.setItem('nyanpuyo_stage',String(stageProgress))}catch(e){}}
+}
+document.getElementById('ui-overlay').classList.remove('hidden');
+updateOverlay();
+}
+function damageEnemy(dmg){
+if(!enemyObj||enemyHp<=0)return;
+enemyHp-=dmg;playSound('hit');
+floatTexts.push({x:canvas.width/2,y:30,text:enemyObj.name+'に'+dmg+'ダメージ！',life:800,big:true});
+if(enemyHp<=0){enemyHp=0;floatTexts.push({x:canvas.width/2,y:canvas.height*0.25,text:enemyObj.line,life:1200,big:true,special:true})}
+updateEnemyPanel();
+checkStageClear();
+}
+function onKey(e){
+if(e.key==='p'||e.key==='P'||e.key==='Escape'){e.preventDefault();if(settingsOpen){settingsOpen=false;if(isPlaying&&!gameOver)resumeGame();else if(!isPlaying)showModeSelect()}else if(isPlaying&&!gameOver&&!stageCleared)togglePause();return}
+if(isPaused||settingsOpen||modeSelect||stageCleared)return;if(!isPlaying||gameOver||animating)return;
+var key=e.key;
+if(key==='ArrowLeft'){e.preventDefault();move(-1)}
+if(key==='ArrowRight'){e.preventDefault();move(1)}
+if(key==='ArrowDown'){e.preventDefault();softDrop()}
+if(key===' '){e.preventDefault();hardDrop()}
+if(key==='z'||key==='Z'||key==='x'||key==='X'){e.preventDefault();rotate(1)}
+if(key==='c'||key==='C'){e.preventDefault();doHold()}
+}
+function onTouchStart(e){e.preventDefault();if(!canControl())return;var t=e.touches[0];touchStartX=t.clientX;touchStartY=t.clientY;touchStartTime=Date.now();moved=false}
+function onTouchMove(e){e.preventDefault();if(!canControl())return;var t=e.touches[0];var dx=t.clientX-touchStartX,dy=t.clientY-touchStartY;
+if(Math.abs(dx)>cellSize*0.55){move(dx>0?1:-1);touchStartX=t.clientX;moved=true}
+if(dy>cellSize*0.45){softDrop();touchStartY=t.clientY;moved=true}}
+function onTouchEnd(e){e.preventDefault();if(!canControl())return;var t=e.changedTouches[0];var dx=t.clientX-touchStartX,dy=t.clientY-touchStartY,dt=Date.now()-touchStartTime;
+if(dy>50&&dt<280&&Math.abs(dx)<60){hardDrop();return}
+if(!moved&&Math.abs(dx)<25&&Math.abs(dy)<25&&dt<400)rotate(1)}
+function valid(p){if(p.x<0||p.x>=COLS||p.y>=ROWS)return false;if(p.y<0)return true;return board[p.y][p.x]===null}
+function move(dir){
+if(!current)return;
+if(current.single){var np={x:current.piece.x+dir,y:current.piece.y};if(valid(np)){current.piece.x+=dir;lockDelay=maxLockDelay;playSound('move')}return}
+var na={x:current.a.x+dir,y:current.a.y},nb={x:current.b.x+dir,y:current.b.y};
+if(valid(na)&&valid(nb)){current.a.x+=dir;current.b.x+=dir;lockDelay=maxLockDelay;playSound('move')}
+}
+function softDrop(){
+if(!current)return;
+if(current.single){var np={x:current.piece.x,y:current.piece.y+1};if(valid(np)){current.piece.y++;score+=1;updateScore();lockDelay=0}else if(lockDelay<=0)lockDelay=maxLockDelay;return}
+var aCan=valid({x:current.a.x,y:current.a.y+1}),bCan=valid({x:current.b.x,y:current.b.y+1});
+if(aCan&&bCan){current.a.y++;current.b.y++;score+=1;updateScore();lockDelay=0;return}
+if(!aCan&&!bCan){if(lockDelay<=0)lockDelay=maxLockDelay;return}
+if(!aCan&&bCan){place(current.a);playSound('lock');current={single:true,piece:{type:current.b.type,x:current.b.x,y:current.b.y}};lockDelay=0;softDrop();return}
+if(aCan&&!bCan){place(current.b);playSound('lock');current={single:true,piece:{type:current.a.type,x:current.a.x,y:current.a.y}};lockDelay=0;softDrop()}
+}
+function hardDrop(){
+if(!current)return;var dist=0;lockDelay=0;
+if(current.single){while(valid({x:current.piece.x,y:current.piece.y+1})){current.piece.y++;dist++}score+=dist*2;updateScore();playSound('drop');lockSingle();return}
+while(true){var aCan=valid({x:current.a.x,y:current.a.y+1}),bCan=valid({x:current.b.x,y:current.b.y+1});if(aCan&&bCan){current.a.y++;current.b.y++;dist++}else break}
+score+=dist*2;updateScore();playSound('drop');
+var aCan2=valid({x:current.a.x,y:current.a.y+1}),bCan2=valid({x:current.b.x,y:current.b.y+1});
+if(!aCan2&&!bCan2)lockPair();
+else if(!aCan2&&bCan2){place(current.a);var p={type:current.b.type,x:current.b.x,y:current.b.y};while(valid({x:p.x,y:p.y+1}))p.y++;place(p);current=null;afterLock()}
+else if(aCan2&&!bCan2){place(current.b);var p2={type:current.a.type,x:current.a.x,y:current.a.y};while(valid({x:p2.x,y:p2.y+1}))p2.y++;place(p2);current=null;afterLock()}
+else lockPair();
+}
+function rotate(dir){
+if(!current||current.single)return;
+var ax=current.a.x,ay=current.a.y,ox=current.b.x-ax,oy=current.b.y-ay;
+var nx=dir>0?-oy:oy,ny=dir>0?ox:-ox;
+var kicks=[[0,0],[-1,0],[1,0],[0,-1],[-1,-1],[1,-1],[0,1]];
+for(var i=0;i<kicks.length;i++){
+var kx=kicks[i][0],ky=kicks[i][1];
+var ta={x:ax+kx,y:ay+ky},tb={x:ax+nx+kx,y:ay+ny+ky};
+if(valid(ta)&&valid(tb)){current.a.x=ta.x;current.a.y=ta.y;current.b.x=tb.x;current.b.y=tb.y;lockDelay=maxLockDelay;playSound('rotate');return}
+}
+}
+function doHold(){
+if(!canHold||!current||current.single||animating||!isPlaying||isPaused)return;
+canHold=false;var temp=holdPair;holdPair={a:{type:current.a.type},b:{type:current.b.type}};drawHold();
+if(temp){current={a:{type:temp.a.type,x:2,y:0},b:{type:temp.b.type,x:3,y:0}};lockDelay=0}else spawn();
+}
+function place(p){if(p.y>=0&&p.y<ROWS)board[p.y][p.x]=p.type}
+function lockPair(){if(!current||current.single)return;place(current.a);place(current.b);current=null;lockDelay=0;afterLock()}
+function lockSingle(){if(!current||!current.single)return;place(current.piece);current=null;lockDelay=0;afterLock()}
+function afterLock(){var ch=boardDanger()?0.1:0.035;if(Math.random()<ch)churuItem={col:Math.floor(Math.random()*COLS),row:0};resolve()}
+function resolve(){animating=true;chainCount=0;tsukiBonusActive=false;resolveStep()}
+function resolveStep(){if(churuItem){processChuru(function(){afterClear()});return}afterClear()}
+function afterClear(){
+var groups=findGroups();
+if(groups.length===0){
+// 敵がお邪魔を返してくる
+if(enemyObj&&enemyHp>0&&chainCount>=2){
+var ret=Math.min(4,chainCount-1);
+pendingOjama+=ret;
+}
+if(chainCount>=4&&!enemyObj)pendingOjama+=Math.min(4,chainCount-2);
+else if(chainCount===0&&Math.random()<0.06)pendingOjama+=1;
+animating=false;chainCount=0;tsukiBonusActive=false;document.getElementById('chain-text').textContent='';
+if(score>5000)dropInterval=500;if(score>15000)dropInterval=380;if(score>30000)dropInterval=280;
+checkStageClear();
+if(!gameOver&&!stageCleared)spawn();return;
+}
+chainCount++;if(chainCount>maxChain)maxChain=chainCount;
+var cleared=0,hasTsuki=false,centerX=0,centerY=0,toClear=[];
+for(var g=0;g<groups.length;g++){var group=groups[g];for(var i=0;i<group.length;i++){var p=group[i];if(board[p.y][p.x]===TSUKI)hasTsuki=true;toClear.push({x:p.x,y:p.y,type:board[p.y][p.x]})}}
+var dirs=[[0,1],[1,0],[0,-1],[-1,0]],ojamaSet={};
+for(var i=0;i<toClear.length;i++){var p=toClear[i];for(var d=0;d<4;d++){var nx=p.x+dirs[d][0],ny=p.y+dirs[d][1];
+if(nx>=0&&nx<COLS&&ny>=0&&ny<ROWS&&board[ny][nx]===OJAMA){var key=nx+','+ny;if(!ojamaSet[key]){ojamaSet[key]=true;toClear.push({x:nx,y:ny,type:OJAMA})}}}}
+cleared=toClear.length;
+for(var i=0;i<toClear.length;i++){var p=toClear[i];centerX+=p.x;centerY+=p.y;popping.push({x:p.x,y:p.y,type:p.type,life:180});spawnParticles(p.x,p.y,p.type===OJAMA?0:p.type);board[p.y][p.x]=null}
+centerX=(centerX/cleared)*cellSize+cellSize/2;centerY=(centerY/cleared)*cellSize+cellSize/2;
+totalCleared+=cleared;try{localStorage.setItem('nyanpuyo_cleared',String(totalCleared))}catch(e){}
+if(hasTsuki)tsukiBonusActive=true;
+var chainMul=Math.pow(2,chainCount-1);if(tsukiBonusActive)chainMul*=2;
+var points=cleared*10*chainMul;score+=points;updateScore();
+// 連鎖ダメージ
+if(enemyObj&&enemyHp>0){
+var dmg=chainCount+(hasTsuki?2:0);
+if(chainCount>=3)dmg+=chainCount;
+damageEnemy(dmg);
+}
+if(chainCount>=3)shakeTime=200+chainCount*40;
+floatTexts.push({x:centerX,y:centerY,text:'+'+points,life:700});
+if(hasTsuki){floatTexts.push({x:canvas.width/2,y:canvas.height*0.2,text:'つきボーナス ×2',life:1000,big:true,special:true});playSound('tsuki')}
+if(chainCount>1){var lab=chainCount+' れんさ！';if(tsukiBonusActive)lab+=' ×2';document.getElementById('chain-text').textContent=lab;playSound('chain');floatTexts.push({x:canvas.width/2,y:canvas.height*0.3,text:chainCount+'れんさ！',life:900,big:true})}
+else{document.getElementById('chain-text').textContent=tsukiBonusActive?'つき ×2':'';if(!hasTsuki)playSound('clear')}
+setTimeout(function(){applyGravity(function(){setTimeout(resolveStep,60)})},220);
+}
+function findGroups(){
+var visited=[];for(var y=0;y<ROWS;y++){visited[y]=[];for(var x=0;x<COLS;x++)visited[y][x]=false}
+var groups=[],dirs=[[0,1],[1,0],[0,-1],[-1,0]];
+for(var y=0;y<ROWS;y++)for(var x=0;x<COLS;x++){
+if(board[y][x]===null||board[y][x]===OJAMA||visited[y][x])continue;
+var type=board[y][x],group=[],stack=[[x,y]];visited[y][x]=true;
+while(stack.length){var cur=stack.pop(),cx=cur[0],cy=cur[1];group.push({x:cx,y:cy});
+for(var d=0;d<4;d++){var nx=cx+dirs[d][0],ny=cy+dirs[d][1];
+if(nx>=0&&nx<COLS&&ny>=0&&ny<ROWS&&!visited[ny][nx]&&board[ny][nx]===type){visited[ny][nx]=true;stack.push([nx,ny])}}}
+if(group.length>=4)groups.push(group);
+}
+return groups;
+}
+function applyGravity(cb){
+var moved=true;
+function step(){if(!moved){if(cb)cb();return}moved=false;
+for(var y=ROWS-2;y>=0;y--)for(var x=0;x<COLS;x++)if(board[y][x]!==null&&board[y+1][x]===null){board[y+1][x]=board[y][x];board[y][x]=null;moved=true}
+if(moved)setTimeout(step,30);else if(cb)cb()}
+step();
+}
+function processChuru(cb){
+function drop(){if(churuItem.row<ROWS-1&&board[churuItem.row+1][churuItem.col]===null){churuItem.row++;setTimeout(drop,36)}
+else{for(var y=ROWS-1;y>=0;y--)if(board[y][churuItem.col]!==null){spawnParticles(churuItem.col,y,board[y][churuItem.col]===OJAMA?0:board[y][churuItem.col]);board[y][churuItem.col]=null}
+score+=50;updateScore();churuItem=null;setTimeout(function(){applyGravity(cb)},140)}}
+drop();
+}
+function endGame(){
+gameOver=true;isPlaying=false;isPaused=false;current=null;softDropHold=false;stopBgm();
+if(score>highScore){highScore=score;try{localStorage.setItem('nyanpuyo_high',String(highScore))}catch(e){}}
+document.getElementById('ui-overlay').classList.remove('hidden');updateOverlay();
+}
+function loop(time){
+var dt=time-lastTime;lastTime=time;if(dt>100)dt=16;
+if(isPlaying&&!gameOver&&!animating&&!isPaused&&!stageCleared&&current){
+if(softDropHold){softDropTimer+=dt;if(softDropTimer>=55){softDropTimer=0;softDrop()}}
+if(lockDelay>0){lockDelay-=dt;if(lockDelay<=0){lockDelay=0;
+if(current.single){if(!valid({x:current.piece.x,y:current.piece.y+1})){playSound('lock');lockSingle()}}
+else{var aCan=valid({x:current.a.x,y:current.a.y+1}),bCan=valid({x:current.b.x,y:current.b.y+1});
+if(!aCan&&!bCan){playSound('lock');lockPair()}else if(!aCan||!bCan)softDrop()}}}
+else if(!softDropHold){dropTimer+=dt;if(dropTimer>=dropInterval){dropTimer=0;softDrop()}}}
+if(shakeTime>0)shakeTime-=dt;
+var nf=[];for(var i=0;i<floatTexts.length;i++){floatTexts[i].life-=dt;floatTexts[i].y-=dt*0.04;if(floatTexts[i].life>0)nf.push(floatTexts[i])}floatTexts=nf;
+var np=[];for(var i=0;i<popping.length;i++){popping[i].life-=dt;if(popping[i].life>0)np.push(popping[i])}popping=np;
+var npa=[];for(var i=0;i<particles.length;i++){var p=particles[i];p.life-=dt;p.x+=p.vx*dt*0.06;p.y+=p.vy*dt*0.06;p.vy+=0.025;if(p.life>0)npa.push(p)}particles=npa;
+drawBoard();requestAnimationFrame(loop);
+}
+function drawBoard(){
+ctx.save();
+if(shakeTime>0){var mag=Math.min(6,shakeTime/40);ctx.translate((Math.random()-0.5)*mag*2,(Math.random()-0.5)*mag*2)}
+ctx.clearRect(-10,-10,canvas.width+20,canvas.height+20);
+ctx.strokeStyle='rgba(232,90,79,0.07)';ctx.lineWidth=1;
+for(var x=0;x<=COLS;x++){ctx.beginPath();ctx.moveTo(x*cellSize+0.5,0);ctx.lineTo(x*cellSize+0.5,ROWS*cellSize);ctx.stroke()}
+for(var y=0;y<=ROWS;y++){ctx.beginPath();ctx.moveTo(0,y*cellSize+0.5);ctx.lineTo(COLS*cellSize,y*cellSize+0.5);ctx.stroke()}
+for(var y=0;y<ROWS;y++)for(var x=0;x<COLS;x++)if(board[y][x]!==null){
+if(board[y][x]===OJAMA)drawOjama(ctx,x*cellSize+cellSize/2,y*cellSize+cellSize/2,cellSize*0.4);
+else drawCat(ctx,x*cellSize+cellSize/2,y*cellSize+cellSize/2,cellSize*0.42,board[y][x]);
+}
+for(var i=0;i<popping.length;i++){var pop=popping[i],t=1-pop.life/180,scale=1+t*0.5;ctx.globalAlpha=1-t;
+var cx=pop.x*cellSize+cellSize/2,cy=pop.y*cellSize+cellSize/2;
+if(pop.type===OJAMA)drawOjama(ctx,cx,cy,cellSize*0.4*scale);else drawCat(ctx,cx,cy,cellSize*0.42*scale,pop.type)}
+ctx.globalAlpha=1;
+if(current&&!animating){
+if(current.single)drawCat(ctx,current.piece.x*cellSize+cellSize/2,current.piece.y*cellSize+cellSize/2,cellSize*0.42,current.piece.type);
+else{drawCat(ctx,current.a.x*cellSize+cellSize/2,current.a.y*cellSize+cellSize/2,cellSize*0.42,current.a.type);
+drawCat(ctx,current.b.x*cellSize+cellSize/2,current.b.y*cellSize+cellSize/2,cellSize*0.42,current.b.type)}
+}
+if(churuItem)drawChuru(ctx,churuItem.col*cellSize+cellSize/2,churuItem.row*cellSize+cellSize/2,cellSize*0.32);
+for(var i=0;i<floatTexts.length;i++){var ft=floatTexts[i];ctx.globalAlpha=Math.min(1,ft.life/200);
+ctx.fillStyle=ft.special?'#C9A227':(ft.big?'#e85a4f':'#264653');
+ctx.font=(ft.big?'bold 16px':'bold 13px')+' -apple-system,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(ft.text,ft.x,ft.y)}
+ctx.globalAlpha=1;
+for(var i=0;i<particles.length;i++){var p=particles[i];ctx.globalAlpha=Math.max(0,p.life/400);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill()}
+ctx.globalAlpha=1;ctx.restore();
+}
+function drawOjama(c,cx,cy,r){
+c.beginPath();c.arc(cx,cy,r,0,Math.PI*2);c.fillStyle='#A8A29E';c.fill();c.strokeStyle='rgba(0,0,0,0.15)';c.lineWidth=1.5;c.stroke();
+c.fillStyle='rgba(255,255,255,0.35)';c.beginPath();c.arc(cx-r*0.25,cy-r*0.25,r*0.18,0,Math.PI*2);c.fill();
+}
+function drawCat(c,cx,cy,r,typeId){
+if(typeId<0||typeId>5)return;var t=TYPES[typeId];
+c.beginPath();c.arc(cx,cy,r,0,Math.PI*2);c.fillStyle=t.color;c.fill();c.strokeStyle='rgba(0,0,0,0.12)';c.lineWidth=1.5;c.stroke();
+c.fillStyle=t.ear;c.beginPath();c.moveTo(cx-r*0.45,cy-r*0.3);c.lineTo(cx-r*0.68,cy-r*0.3-r*0.55);c.lineTo(cx-r*0.15,cy-r*0.45);c.closePath();c.fill();
+c.beginPath();c.moveTo(cx+r*0.45,cy-r*0.3);c.lineTo(cx+r*0.68,cy-r*0.3-r*0.55);c.lineTo(cx+r*0.15,cy-r*0.45);c.closePath();c.fill();
+if(t.pattern==='hachiware'){c.fillStyle='#2D2D2D';ellipseFill(c,cx-r*0.28,cy-r*0.05,r*0.28,r*0.38);ellipseFill(c,cx+r*0.28,cy-r*0.05,r*0.28,r*0.38);c.fillStyle=t.color;ellipseFill(c,cx,cy-r*0.15,r*0.22,r*0.3)}
+if(t.pattern==='calico'){c.fillStyle='#E76F51';ellipseFill(c,cx-r*0.25,cy-r*0.1,r*0.25,r*0.3);c.fillStyle='#2D2D2D';ellipseFill(c,cx+r*0.3,cy+r*0.15,r*0.22,r*0.25)}
+if(t.pattern==='tabby'){c.strokeStyle='rgba(0,0,0,0.18)';c.lineWidth=r*0.1;c.beginPath();c.moveTo(cx-r*0.3,cy-r*0.35);c.quadraticCurveTo(cx,cy-r*0.15,cx+r*0.3,cy-r*0.35);c.stroke()}
+var eyeY=cy-r*0.05,eyeR=r*0.13;c.fillStyle=typeId===1?'#F4D35E':(typeId===2?'#3B82F6':'#2D2D2D');
+c.beginPath();c.arc(cx-r*0.28,eyeY,eyeR,0,Math.PI*2);c.arc(cx+r*0.28,eyeY,eyeR,0,Math.PI*2);c.fill();
+c.fillStyle='#fff';c.beginPath();c.arc(cx-r*0.28+eyeR*0.3,eyeY-eyeR*0.3,eyeR*0.35,0,Math.PI*2);c.arc(cx+r*0.28+eyeR*0.3,eyeY-eyeR*0.3,eyeR*0.35,0,Math.PI*2);c.fill();
+c.fillStyle='#E8A0A0';c.beginPath();c.moveTo(cx,cy+r*0.12);c.lineTo(cx-r*0.09,cy+r*0.22);c.lineTo(cx+r*0.09,cy+r*0.22);c.closePath();c.fill();
+if(t.special){c.fillStyle='rgba(255,200,50,0.9)';c.beginPath();c.arc(cx+r*0.55,cy-r*0.55,r*0.16,0,Math.PI*2);c.fill()}
+}
+function ellipseFill(c,cx,cy,rx,ry){c.beginPath();if(c.ellipse)c.ellipse(cx,cy,rx,ry,0,0,Math.PI*2);else{c.save();c.translate(cx,cy);c.scale(1,ry/rx);c.arc(0,0,rx,0,Math.PI*2);c.restore()}c.fill()}
+function drawChuru(c,cx,cy,r){c.fillStyle='#F97316';roundRectPath(c,cx-r*0.5,cy-r*1.1,r,r*2.2,r*0.3);c.fill();c.fillStyle='#FDBA74';roundRectPath(c,cx-r*0.35,cy-r*0.9,r*0.7,r*1.6,r*0.2);c.fill();c.fillStyle='#fff';c.font='bold '+Math.max(10,r*0.55)+'px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('ちゅ',cx,cy)}
+function roundRectPath(c,x,y,w,h,rad){c.beginPath();c.moveTo(x+rad,y);c.lineTo(x+w-rad,y);c.quadraticCurveTo(x+w,y,x+w,y+rad);c.lineTo(x+w,y+h-rad);c.quadraticCurveTo(x+w,y+h,x+w-rad,y+h);c.lineTo(x+rad,y+h);c.quadraticCurveTo(x,y+h,x,y+h-rad);c.lineTo(x,y+rad);c.quadraticCurveTo(x,y,x+rad,y);c.closePath()}
+function drawNext(){nextCtx.clearRect(0,0,44,66);if(!nextPair)return;drawCat(nextCtx,22,18,12,nextPair.a.type);drawCat(nextCtx,22,48,12,nextPair.b.type)}
+function drawHold(){holdCtx.clearRect(0,0,44,66);if(!holdPair)return;drawCat(holdCtx,22,18,12,holdPair.a.type);drawCat(holdCtx,22,48,12,holdPair.b.type)}
+function spawnParticles(gx,gy,typeId){var cx=gx*cellSize+cellSize/2,cy=gy*cellSize+cellSize/2,color=typeId===OJAMA?'#A8A29E':TYPES[Math.max(0,typeId)].color;
+for(var i=0;i<5;i++)particles.push({x:cx,y:cy,vx:(Math.random()-0.5)*5,vy:(Math.random()-0.85)*4,r:2+Math.random()*2,color:color,life:240+Math.random()*140})}
+function updateScore(){document.getElementById('score').textContent=score.toLocaleString();checkStageClear()}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
+
 </script>
 </body>
 </html>
