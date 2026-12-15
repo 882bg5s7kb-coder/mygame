@@ -321,7 +321,7 @@ guide.style.display='none';hint.style.display='none';stats.style.display='none';
 document.getElementById('mode-select').style.display='none';
 document.getElementById('overlay-title').textContent=gameMode==='battle'?'しょうり！':'ステージクリア！';
 el.innerHTML=(enemyObj?enemyObj.name+'を倒した！<br>':'クリア！<br>')+'スコア：'+score.toLocaleString()+'<br><span style="font-size:12px;color:#888">ボタンを押して進む</span>';
-document.getElementById('start-btn').textContent=gameMode==='stage'?(stageIndex+1<STAGES.length?'次のステージ':'ステージ選択へ'):'もういちど';
+document.getElementById('start-btn').textContent=gameMode==='stage'?(stageIndex+1<STAGES.length?'次のステージ':'ステージ選択へ'):(gameMode==='battle'?'次の対戦':'次のステージ');
 document.getElementById('start-btn').style.display='';
 document.getElementById('resume-btn').style.display='none';
 var tb=document.getElementById('title-btn');if(tb)tb.style.display='';
@@ -818,20 +818,21 @@ if(isTsuki){
 var grey='#8A97A5';
 c.save();
 c.beginPath();c.arc(cx,cy,r,0,Math.PI*2);c.clip();
-// gray cap + sides (connected on top)
+// gray sides only — 白の八の字は額の上の方まで（角を上へ）
 c.fillStyle=grey;
 c.beginPath();
-c.moveTo(cx-r,cy);
-c.bezierCurveTo(cx-r,cy-r*0.85,cx-r*0.55,cy-r,cx,cy-r);
-c.bezierCurveTo(cx+r*0.55,cy-r,cx+r,cy-r*0.85,cx+r,cy);
-// right side down
-c.bezierCurveTo(cx+r,cy+r*0.35,cx+r*0.65,cy+r*0.55,cx+r*0.38,cy+r*0.42);
-// white area boundary - starts around eye level
-c.bezierCurveTo(cx+r*0.22,cy+r*0.15,cx+r*0.18,cy-r*0.05,cx+r*0.12,cy-r*0.18);
-c.lineTo(cx,cy-r*0.22);
-c.lineTo(cx-r*0.12,cy-r*0.18);
-c.bezierCurveTo(cx-r*0.18,cy-r*0.05,cx-r*0.22,cy+r*0.15,cx-r*0.38,cy+r*0.42);
-c.bezierCurveTo(cx-r*0.65,cy+r*0.55,cx-r,cy+r*0.35,cx-r,cy);
+// left gray (open toward center top)
+c.moveTo(cx-r*0.06,cy-r*0.92);
+c.bezierCurveTo(cx-r*0.45,cy-r*0.95,cx-r*0.95,cy-r*0.55,cx-r*0.98,cy);
+c.bezierCurveTo(cx-r*0.98,cy+r*0.35,cx-r*0.6,cy+r*0.55,cx-r*0.32,cy+r*0.4);
+c.bezierCurveTo(cx-r*0.14,cy+r*0.12,cx-r*0.1,cy-r*0.25,cx-r*0.06,cy-r*0.92);
+c.closePath();c.fill();
+// right gray
+c.beginPath();
+c.moveTo(cx+r*0.06,cy-r*0.92);
+c.bezierCurveTo(cx+r*0.45,cy-r*0.95,cx+r*0.95,cy-r*0.55,cx+r*0.98,cy);
+c.bezierCurveTo(cx+r*0.98,cy+r*0.35,cx+r*0.6,cy+r*0.55,cx+r*0.32,cy+r*0.4);
+c.bezierCurveTo(cx+r*0.14,cy+r*0.12,cx+r*0.1,cy-r*0.25,cx+r*0.06,cy-r*0.92);
 c.closePath();c.fill();
 c.restore();
 }else if(t.pattern==='calico'){
