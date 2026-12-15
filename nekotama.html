@@ -818,21 +818,27 @@ if(isTsuki){
 var grey='#8A97A5';
 c.save();
 c.beginPath();c.arc(cx,cy,r,0,Math.PI*2);c.clip();
-// gray sides only — 白の八の字は額の上の方まで（角を上へ）
+// 左右グレー＋頭のてっぺんだけわずかにグレーで接続
 c.fillStyle=grey;
 c.beginPath();
-// left gray (open toward center top)
-c.moveTo(cx-r*0.06,cy-r*0.92);
-c.bezierCurveTo(cx-r*0.45,cy-r*0.95,cx-r*0.95,cy-r*0.55,cx-r*0.98,cy);
+// left gray
+c.moveTo(cx-r*0.04,cy-r*0.88);
+c.bezierCurveTo(cx-r*0.4,cy-r*0.95,cx-r*0.95,cy-r*0.55,cx-r*0.98,cy);
 c.bezierCurveTo(cx-r*0.98,cy+r*0.35,cx-r*0.6,cy+r*0.55,cx-r*0.32,cy+r*0.4);
-c.bezierCurveTo(cx-r*0.14,cy+r*0.12,cx-r*0.1,cy-r*0.25,cx-r*0.06,cy-r*0.92);
+c.bezierCurveTo(cx-r*0.14,cy+r*0.12,cx-r*0.1,cy-r*0.25,cx-r*0.04,cy-r*0.88);
 c.closePath();c.fill();
 // right gray
 c.beginPath();
-c.moveTo(cx+r*0.06,cy-r*0.92);
-c.bezierCurveTo(cx+r*0.45,cy-r*0.95,cx+r*0.95,cy-r*0.55,cx+r*0.98,cy);
+c.moveTo(cx+r*0.04,cy-r*0.88);
+c.bezierCurveTo(cx+r*0.4,cy-r*0.95,cx+r*0.95,cy-r*0.55,cx+r*0.98,cy);
 c.bezierCurveTo(cx+r*0.98,cy+r*0.35,cx+r*0.6,cy+r*0.55,cx+r*0.32,cy+r*0.4);
-c.bezierCurveTo(cx+r*0.14,cy+r*0.12,cx+r*0.1,cy-r*0.25,cx+r*0.06,cy-r*0.92);
+c.bezierCurveTo(cx+r*0.14,cy+r*0.12,cx+r*0.1,cy-r*0.25,cx+r*0.04,cy-r*0.88);
+c.closePath();c.fill();
+// てっぺんの細い接続（ほんの少し）
+c.beginPath();
+c.moveTo(cx-r*0.12,cy-r*0.78);
+c.quadraticCurveTo(cx,cy-r*0.98,cx+r*0.12,cy-r*0.78);
+c.quadraticCurveTo(cx,cy-r*0.88,cx-r*0.12,cy-r*0.78);
 c.closePath();c.fill();
 c.restore();
 }else if(t.pattern==='calico'){
