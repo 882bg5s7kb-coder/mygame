@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>にゃんぷよ</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    width: 100%; height: 100%;
+    overflow: hidden;
+    background: linear-gradient(160deg, #fff5f0 0%, #ffe8d6 40%, #f8d5c2 100%);
+    font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+    touch-action: none;
+    user-select: none;
+  }
+  #game-container {
+    position: relative;
+    width: 100%; height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding-top: env(safe-area-inset-top);
+  }
+  header {
+    width: 100%;
+    max-width: 420px;
+    padding: 8px 12px 4px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 10;
+  }
+  .title {
+    font-size: 22px;
+    font-weight: 800;
+    color: #e85a4f;
+    letter-spacing: 1px;
+  }
+  .score-box {
+    text-align: right;
+  }
+  .score-label { font-size: 11px; color: #888; }
+  .score-value { font-size: 22px; font-weight: 700; color: #264653; }
+  .chain-display {
+    font-size: 13px;
+    color: #e85a4f;
+    font-weight: 700;
+    min-height: 18px;
+  }
+  #canvas-wrap {
+    position: relative;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    max-width: 420px;
+  }
+  canvas {
+    display: block;
+    border-radius: 12px;
+    box-shadow: 0 8px 32px rgba(232, 90, 79, 0.18);
+    background: #fffaf5;
+  }
+  #next-preview {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: rgba(255,255,255,0.85);
+    border-radius: 10px;
+    padding: 8px 6px;
+    text-align: center;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+    z-index: 5;
+  }
+  #next-preview .label { font-size: 10px; color: #888; margin-bottom: 4px; }
+  #ui-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 245, 240, 0.92);
+    z-index: 20;
+    flex-direction: column;
+    gap: 16px;
+  }
+  #ui-overlay.hidden { display: none; }
+  .btn {
+    padding: 14px 40px;
+    font-size: 18px;
+    font-weight: 700;
+    border: none;
+    border-radius: 50px;
+    background: linear-gradient(135deg, #e85a4f, #f4a261);
+    color: white;
+    box-shadow: 0 4px 16px rgba(232, 90, 79, 0.35);
+    cursor: pointer;
+  }
+  .btn:active { transform: scale(0.96); }
+  .overlay-title {
+    font-size: 32px;
+    font-weight: 800;
+    color: #e85a4f;
+  }
+  .overlay-sub {
+    font-size: 15px;
+    color: #555;
+    text-align: center;
+    line-height: 1.5;
+    padding: 0 24px;
+  }
+  .controls-hint {
+    font-size: 12px;
+    color: #888;
+    text-align: center;
+    line-height: 1.6;
+    margin-top: 8px;
+  }
+  #hold-btn {
+    position: absolute;
+    left: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.9);
+    border: 2px solid #e85a4f;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    color: #e85a4f;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    z-index: 5;
+  }
+</style>
+</head>
+<body>
+<div id="game-container">
+  <header>
+    <div class="title">にゃんぷよ</div>
+    <div class="score-box">
+      <div class="score-label">スコア</div>
+      <div class="score-value" id="score">0</div>
+      <div class="chain-display" id="chain-text"></div>
+    </div>
+  </header>
+
+  <div id="canvas-wrap">
+    <canvas id="game"></canvas>
+    <div id="next-preview">
+      <div class="label">つぎ</div>
+      <canvas id="next-canvas" width="48" height="72"></canvas>
+    </div>
+    <div id="hold-btn">HOLD</div>
+  </div>
+
+  <div id="ui-overlay">
+    <div class="overlay-title">にゃんぷよ</div>
+    <div class="overlay-sub">ねこの顔が落ちてくる<br>かわいいパズルゲーム</div>
+    <button class="btn" id="start-btn">はじめる</button>
+    <div class="controls-hint">
+      スワイプで移動・落下<br>
+      タップで回転<br>
+      素早く下にスワイプで即落下
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  // ========== 定数 ==========
+  const COLS = 6;
+  const ROWS = 13;
+  const CELL = 48; // 基本セルサイズ（後でスケール）
+  const TYPES = [
+    { id: 0, name: 'みかん', color: '#F4A261', ear: '#E76F51', pattern: 'tabby' },
+    { id: 1, name: 'くろ',   color: '#2D2D2D', ear: '#1A1A1A', pattern: 'solid' },
+    { id: 2, name: 'しろ',   color: '#F8F4F0', ear: '#E8E0D8', pattern: 'solid' },
+    { id: 3, name: 'みけ',   color: '#E9C46A', ear: '#E76F51', pattern: 'calico' },
+    { id: 4, name: 'きじ',   color: '#8B5E3C', ear: '#6B4423', pattern: 'tabby' },
+    { id: 5, name: 'ツキ',   color: '#D4D4D8', ear: '#A1A1AA', pattern: 'hachiware', special: true }
+  ];
+
+  // ========== 状態 ==========
+  let canvas, ctx, nextCanvas, nextCtx;
+  let board = [];
+  let current = null;
+  let nextPair = null;
+  let holdPair = null;
+  let canHold = true;
+  let score = 0;
+  let chainCount = 0;
+  let gameOver = false;
+  let isPlaying = false;
+  let dropTimer = 0;
+  let dropInterval = 700;
+  let lastTime = 0;
+  let cellSize = 48;
+  let offsetX = 0, offsetY = 0;
+  let animating = false;
+  let particles = [];
+  let churuItem = null; // {col, row, falling}
+
+  // タッチ操作
+  let touchStartX = 0, touchStartY = 0;
+  let touchStartTime = 0;
+  let moved = false;
+
+  // ========== 初期化 ==========
+  function init() {
+    canvas = document.getElementById('game');
+    ctx = canvas.getContext('2d');
+    nextCanvas = document.getElementById('next-canvas');
+    nextCtx = nextCanvas.getContext('2d');
+
+    resize();
+    window.addEventListener('resize', resize);
+    window.addEventListener('orientationchange', () => setTimeout(resize, 100));
+
+    document.getElementById('start-btn').addEventListener('click', startGame);
+    document.getElementById('hold-btn').addEventListener('click', doHold);
+
+    // タッチ
+    canvas.addEventListener('touchstart', onTouchStart, { passive: false });
+    canvas.addEventListener('touchmove', onTouchMove, { passive: false });
+    canvas.addEventListener('touchend', onTouchEnd, { passive: false });
+
+    // キーボード（デバッグ用）
+    window.addEventListener('keydown', onKey);
+
+    // 初期描画
+    drawBoard();
+    requestAnimationFrame(loop);
+  }
+
+  function resize() {
+    const wrap = document.getElementById('canvas-wrap');
+    const maxW = Math.min(wrap.clientWidth - 20, 360);
+    const maxH = wrap.clientHeight - 10;
+    cellSize = Math.floor(Math.min(maxW / COLS, maxH / ROWS));
+    canvas.width = COLS * cellSize;
+    canvas.height = ROWS * cellSize;
+    offsetX = 0;
+    offsetY = 0;
+  }
+
+  function startGame() {
+    board = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+    score = 0;
+    chainCount = 0;
+    gameOver = false;
+    isPlaying = true;
+    canHold = true;
+    holdPair = null;
+    churuItem = null;
+    dropInterval = 700;
+    particles = [];
+    updateScore();
+    document.getElementById('ui-overlay').classList.add('hidden');
+    nextPair = createPair();
+    spawn();
+  }
+
+  function createPair() {
+    // 特殊ねこ「ツキ」は低確率
+    const roll = () => Math.random() < 0.06 ? 5 : Math.floor(Math.random() * 5);
+    return {
+      a: { type: roll(), x: 2, y: 0 },
+      b: { type: roll(), x: 3, y: 0 },
+      rot: 0 // 0:横, 1:縦下, 2:横反転, 3:縦上
+    };
+  }
+
+  function spawn() {
+    current = nextPair;
+    nextPair = createPair();
+    // 出現位置調整
+    current.a.x = 2; current.a.y = 0;
+    current.b.x = 3; current.b.y = 0;
+    current.rot = 0;
+    canHold = true;
+
+    // 出現位置が埋まっていたらゲームオーバー
+    if (board[0][2] || board[0][3]) {
+      endGame();
+      return;
+    }
+    drawNext();
+  }
+
+  // ========== 操作 ==========
+  function onKey(e) {
+    if (!isPlaying || gameOver || animating) return;
+    if (e.key === 'ArrowLeft') move(-1);
+    if (e.key === 'ArrowRight') move(1);
+    if (e.key === 'ArrowDown') softDrop();
+    if (e.key === ' ') hardDrop();
+    if (e.key === 'z' || e.key === 'Z') rotate(-1);
+    if (e.key === 'x' || e.key === 'X') rotate(1);
+    if (e.key === 'c' || e.key === 'C') doHold();
+  }
+
+  function onTouchStart(e) {
+    e.preventDefault();
+    if (!isPlaying || gameOver || animating) return;
+    const t = e.touches[0];
+    touchStartX = t.clientX;
+    touchStartY = t.clientY;
+    touchStartTime = Date.now();
+    moved = false;
+  }
+
+  function onTouchMove(e) {
+    e.preventDefault();
+    if (!isPlaying || gameOver || animating || !current) return;
+    const t = e.touches[0];
+    const dx = t.clientX - touchStartX;
+    const dy = t.clientY - touchStartY;
+
+    if (Math.abs(dx) > cellSize * 0.6) {
+      move(dx > 0 ? 1 : -1);
+      touchStartX = t.clientX;
+      moved = true;
+    }
+    if (dy > cellSize * 0.5) {
+      softDrop();
+      touchStartY = t.clientY;
+      moved = true;
+    }
+  }
+
+  function onTouchEnd(e) {
+    e.preventDefault();
+    if (!isPlaying || gameOver || animating || !current) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - touchStartX;
+    const dy = t.clientY - touchStartY;
+    const dt = Date.now() - touchStartTime;
+
+    // 素早い下スワイプ → ハードドロップ
+    if (dy > 40 && dt < 250 && Math.abs(dx) < 50) {
+      hardDrop();
+      return;
+    }
+    // ほとんど動かなかったら回転
+    if (!moved && Math.abs(dx) < 20 && Math.abs(dy) < 20) {
+      rotate(1);
+    }
+  }
+
+  function move(dir) {
+    if (!current) return;
+    const na = { ...current.a, x: current.a.x + dir };
+    const nb = { ...current.b, x: current.b.x + dir };
+    if (valid(na) && valid(nb)) {
+      current.a.x += dir;
+      current.b.x += dir;
+    }
+  }
+
+  function softDrop() {
+    if (!current) return;
+    const na = { ...current.a, y: current.a.y + 1 };
+    const nb = { ...current.b, y: current.b.y + 1 };
+    if (valid(na) && valid(nb)) {
+      current.a.y++;
+      current.b.y++;
+      score += 1;
+      updateScore();
+    } else {
+      lock();
+    }
+  }
+
+  function hardDrop() {
+    if (!current) return;
+    let dist = 0;
+    while (true) {
+      const na = { ...current.a, y: current.a.y + 1 };
+      const nb = { ...current.b, y: current.b.y + 1 };
+      if (valid(na) && valid(nb)) {
+        current.a.y++;
+        current.b.y++;
+        dist++;
+      } else break;
+    }
+    score += dist * 2;
+    updateScore();
+    lock();
+  }
+
+  function rotate(dir) {
+    if (!current) return;
+    // 軸は a を中心に回転
+    const ax = current.a.x, ay = current.a.y;
+    const ox = current.b.x - ax, oy = current.b.y - ay;
+    // 90度回転
+    let nx, ny;
+    if (dir > 0) { // 右回転
+      nx = -oy; ny = ox;
+    } else {
+      nx = oy; ny = -ox;
+    }
+    const nb = { x: ax + nx, y: ay + ny, type: current.b.type };
+    // 壁キック簡易
+    const kicks = [[0,0], [-1,0], [1,0], [0,-1], [-1,-1], [1,-1]];
+    for (const [kx, ky] of kicks) {
+      const ta = { x: ax + kx, y: ay + ky, type: current.a.type };
+      const tb = { x: nb.x + kx, y: nb.y + ky, type: current.b.type };
+      if (valid(ta) && valid(tb)) {
+        current.a.x = ta.x; current.a.y = ta.y;
+        current.b.x = tb.x; current.b.y = tb.y;
+        return;
+      }
+    }
+  }
+
+  function doHold() {
+    if (!canHold || !current || animating) return;
+    canHold = false;
+    const temp = holdPair;
+    holdPair = {
+      a: { type: current.a.type, x: 2, y: 0 },
+      b: { type: current.b.type, x: 3, y: 0 },
+      rot: 0
+    };
+    if (temp) {
+      current = temp;
+      current.a.x = 2; current.a.y = 0;
+      current.b.x = 3; current.b.y = 0;
+    } else {
+      spawn();
+    }
+  }
+
+  function valid(p) {
+    if (p.x < 0 || p.x >= COLS || p.y >= ROWS) return false;
+    if (p.y < 0) return true;
+    return !board[p.y][p.x];
+  }
+
+  // ========== ロック＆消去 ==========
+  function lock() {
+    if (!current) return;
+    place(current.a);
+    place(current.b);
+    current = null;
+    // チュール出現判定（低確率）
+    if (Math.random() < 0.04) {
+      const col = Math.floor(Math.random() * COLS);
+      churuItem = { col, row: 0, falling: true };
+    }
+    resolve();
+  }
+
+  function place(p) {
+    if (p.y >= 0 && p.y < ROWS) {
+      board[p.y][p.x] = p.type;
+    }
+  }
+
+  async function resolve() {
+    animating = true;
+    chainCount = 0;
+    let totalCleared = 0;
+
+    while (true) {
+      // チュール処理
+      if (churuItem && churuItem.falling) {
+        await dropChuru();
+      }
+
+      const groups = findGroups();
+      if (groups.length === 0) break;
+
+      chainCount++;
+      let cleared = 0;
+      for (const g of groups) {
+        cleared += g.length;
+        for (const {x, y} of g) {
+          spawnParticles(x, y, board[y][x]);
+          board[y][x] = null;
+        }
+      }
+      totalCleared += cleared;
+
+      // スコア計算
+      const chainMul = Math.pow(2, chainCount - 1);
+      const points = cleared * 10 * chainMul;
+      score += points;
+      updateScore();
+      document.getElementById('chain-text').textContent = chainCount > 1 ? `${chainCount} れんさ！` : '';
+
+      await wait(280);
+      await applyGravity();
+      await wait(120);
+    }
+
+    animating = false;
+    chainCount = 0;
+    document.getElementById('chain-text').textContent = '';
+
+    // 難易度上昇
+    if (score > 5000) dropInterval = 500;
+    if (score > 15000) dropInterval = 380;
+    if (score > 30000) dropInterval = 280;
+
+    if (!gameOver) spawn();
+  }
+
+  function findGroups() {
+    const visited = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
+    const groups = [];
+    const dirs = [[0,1],[1,0],[0,-1],[-1,0]];
+
+    for (let y = 0; y < ROWS; y++) {
+      for (let x = 0; x < COLS; x++) {
+        if (board[y][x] === null || visited[y][x]) continue;
+        const type = board[y][x];
+        const group = [];
+        const stack = [[x, y]];
+        visited[y][x] = true;
+        while (stack.length) {
+          const [cx, cy] = stack.pop();
+          group.push({x: cx, y: cy});
+          for (const [dx, dy] of dirs) {
+            const nx = cx + dx, ny = cy + dy;
+            if (nx >= 0 && nx < COLS && ny >= 0 && ny < ROWS &&
+                !visited[ny][nx] && board[ny][nx] === type) {
+              visited[ny][nx] = true;
+              stack.push([nx, ny]);
+            }
+          }
+        }
+        if (group.length >= 4) groups.push(group);
+      }
+    }
+    return groups;
+  }
+
+  async function applyGravity() {
+    let moved;
+    do {
+      moved = false;
+      for (let y = ROWS - 2; y >= 0; y--) {
+        for (let x = 0; x < COLS; x++) {
+          if (board[y][x] !== null && board[y + 1][x] === null) {
+            board[y + 1][x] = board[y][x];
+            board[y][x] = null;
+            moved = true;
+          }
+        }
+      }
+      if (moved) await wait(40);
+    } while (moved);
+  }
+
+  async function dropChuru() {
+    // チュールを一番下まで落とす演出
+    while (churuItem.row < ROWS - 1 && board[churuItem.row + 1][churuItem.col] === null) {
+      churuItem.row++;
+      await wait(50);
+    }
+    // その列の一番下のねこ玉をすべて消す
+    for (let y = ROWS - 1; y >= 0; y--) {
+      if (board[y][churuItem.col] !== null) {
+        spawnParticles(churuItem.col, y, board[y][churuItem.col]);
+        board[y][churuItem.col] = null;
+      }
+    }
+    score += 50;
+    updateScore();
+    churuItem = null;
+    await wait(200);
+    await applyGravity();
+  }
+
+  function endGame() {
+    gameOver = true;
+    isPlaying = false;
+    const overlay = document.getElementById('ui-overlay');
+    overlay.classList.remove('hidden');
+    overlay.querySelector('.overlay-title').textContent = 'ゲームオーバー';
+    overlay.querySelector('.overlay-sub').innerHTML = `スコア：${score.toLocaleString()}<br>また遊んでね！`;
+    document.getElementById('start-btn').textContent = 'もういちど';
+  }
+
+  // ========== 描画 ==========
+  function loop(time) {
+    const dt = time - lastTime;
+    lastTime = time;
+
+    if (isPlaying && !gameOver && !animating && current) {
+      dropTimer += dt;
+      if (dropTimer >= dropInterval) {
+        dropTimer = 0;
+        softDrop();
+      }
+    }
+
+    // パーティクル更新
+    particles = particles.filter(p => {
+      p.life -= dt;
+      p.x += p.vx * dt * 0.06;
+      p.y += p.vy * dt * 0.06;
+      p.vy += 0.02;
+      return p.life > 0;
+    });
+
+    drawBoard();
+    requestAnimationFrame(loop);
+  }
+
+  function drawBoard() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // 背景グリッド
+    ctx.strokeStyle = 'rgba(232, 90, 79, 0.08)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x <= COLS; x++) {
+      ctx.beginPath();
+      ctx.moveTo(x * cellSize, 0);
+      ctx.lineTo(x * cellSize, ROWS * cellSize);
+      ctx.stroke();
+    }
+    for (let y = 0; y <= ROWS; y++) {
+      ctx.beginPath();
+      ctx.moveTo(0, y * cellSize);
+      ctx.lineTo(COLS * cellSize, y * cellSize);
+      ctx.stroke();
+    }
+
+    // ボード上のねこ
+    for (let y = 0; y < ROWS; y++) {
+      for (let x = 0; x < COLS; x++) {
+        if (board[y][x] !== null) {
+          drawCat(ctx, x * cellSize + cellSize / 2, y * cellSize + cellSize / 2, cellSize * 0.42, board[y][x]);
+        }
+      }
+    }
+
+    // 操作中のペア
+    if (current && !animating) {
+      drawCat(ctx, current.a.x * cellSize + cellSize / 2, current.a.y * cellSize + cellSize / 2, cellSize * 0.42, current.a.type);
+      drawCat(ctx, current.b.x * cellSize + cellSize / 2, current.b.y * cellSize + cellSize / 2, cellSize * 0.42, current.b.type);
+    }
+
+    // チュール
+    if (churuItem) {
+      drawChuru(ctx, churuItem.col * cellSize + cellSize / 2, churuItem.row * cellSize + cellSize / 2, cellSize * 0.35);
+    }
+
+    // パーティクル
+    for (const p of particles) {
+      ctx.globalAlpha = Math.max(0, p.life / 400);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawCat(c, cx, cy, r, typeId) {
+    const t = TYPES[typeId];
+    // 本体
+    c.beginPath();
+    c.arc(cx, cy, r, 0, Math.PI * 2);
+    c.fillStyle = t.color;
+    c.fill();
+    c.strokeStyle = 'rgba(0,0,0,0.12)';
+    c.lineWidth = 1.5;
+    c.stroke();
+
+    // 耳
+    const earH = r * 0.55;
+    const earW = r * 0.38;
+    c.fillStyle = t.ear;
+    // 左耳
+    c.beginPath();
+    c.moveTo(cx - r * 0.45, cy - r * 0.3);
+    c.lineTo(cx - r * 0.7, cy - r * 0.3 - earH);
+    c.lineTo(cx - r * 0.15, cy - r * 0.45);
+    c.closePath();
+    c.fill();
+    // 右耳
+    c.beginPath();
+    c.moveTo(cx + r * 0.45, cy - r * 0.3);
+    c.lineTo(cx + r * 0.7, cy - r * 0.3 - earH);
+    c.lineTo(cx + r * 0.15, cy - r * 0.45);
+    c.closePath();
+    c.fill();
+
+    // ハチワレ（ツキ専用）
+    if (t.pattern === 'hachiware') {
+      c.fillStyle = '#2D2D2D';
+      c.beginPath();
+      c.ellipse(cx - r * 0.28, cy - r * 0.05, r * 0.28, r * 0.38, 0, 0, Math.PI * 2);
+      c.fill();
+      c.beginPath();
+      c.ellipse(cx + r * 0.28, cy - r * 0.05, r * 0.28, r * 0.38, 0, 0, Math.PI * 2);
+      c.fill();
+      // 額の白い部分を残す感じ
+      c.fillStyle = t.color;
+      c.beginPath();
+      c.ellipse(cx, cy - r * 0.15, r * 0.22, r * 0.3, 0, 0, Math.PI * 2);
+      c.fill();
+    }
+
+    // みけ模様
+    if (t.pattern === 'calico') {
+      c.fillStyle = '#E76F51';
+      c.beginPath();
+      c.ellipse(cx - r * 0.25, cy - r * 0.1, r * 0.25, r * 0.3, -0.3, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = '#2D2D2D';
+      c.beginPath();
+      c.ellipse(cx + r * 0.3, cy + r * 0.15, r * 0.22, r * 0.25, 0.2, 0, Math.PI * 2);
+      c.fill();
+    }
+
+    // トラ柄
+    if (t.pattern === 'tabby') {
+      c.strokeStyle = 'rgba(0,0,0,0.2)';
+      c.lineWidth = r * 0.12;
+      c.beginPath();
+      c.moveTo(cx - r * 0.3, cy - r * 0.35);
+      c.quadraticCurveTo(cx, cy - r * 0.15, cx + r * 0.3, cy - r * 0.35);
+      c.stroke();
+      c.beginPath();
+      c.moveTo(cx - r * 0.25, cy - r * 0.1);
+      c.quadraticCurveTo(cx, cy + 0.05 * r, cx + r * 0.25, cy - r * 0.1);
+      c.stroke();
+    }
+
+    // 目
+    const eyeY = cy - r * 0.05;
+    const eyeR = r * 0.13;
+    c.fillStyle = typeId === 1 ? '#F4D35E' : '#2D2D2D'; // くろは黄色い目
+    if (typeId === 2) c.fillStyle = '#3B82F6'; // しろは青い目
+    c.beginPath();
+    c.arc(cx - r * 0.28, eyeY, eyeR, 0, Math.PI * 2);
+    c.arc(cx + r * 0.28, eyeY, eyeR, 0, Math.PI * 2);
+    c.fill();
+    // ハイライト
+    c.fillStyle = '#fff';
+    c.beginPath();
+    c.arc(cx - r * 0.28 + eyeR * 0.3, eyeY - eyeR * 0.3, eyeR * 0.35, 0, Math.PI * 2);
+    c.arc(cx + r * 0.28 + eyeR * 0.3, eyeY - eyeR * 0.3, eyeR * 0.35, 0, Math.PI * 2);
+    c.fill();
+
+    // 鼻
+    c.fillStyle = '#E8A0A0';
+    c.beginPath();
+    c.moveTo(cx, cy + r * 0.12);
+    c.lineTo(cx - r * 0.1, cy + r * 0.22);
+    c.lineTo(cx + r * 0.1, cy + r * 0.22);
+    c.closePath();
+    c.fill();
+
+    // 口
+    c.strokeStyle = 'rgba(0,0,0,0.25)';
+    c.lineWidth = 1.2;
+    c.beginPath();
+    c.moveTo(cx, cy + r * 0.22);
+    c.quadraticCurveTo(cx - r * 0.15, cy + r * 0.35, cx - r * 0.25, cy + r * 0.28);
+    c.moveTo(cx, cy + r * 0.22);
+    c.quadraticCurveTo(cx + r * 0.15, cy + r * 0.35, cx + r * 0.25, cy + r * 0.28);
+    c.stroke();
+
+    // 特殊マーク（ツキ）
+    if (t.special) {
+      c.fillStyle = 'rgba(255, 215, 0, 0.7)';
+      c.beginPath();
+      c.arc(cx + r * 0.55, cy - r * 0.55, r * 0.18, 0, Math.PI * 2);
+      c.fill();
+    }
+  }
+
+  function drawChuru(c, cx, cy, r) {
+    // チュールのチューブっぽい見た目
+    c.fillStyle = '#F97316';
+    c.beginPath();
+    c.roundRect(cx - r * 0.5, cy - r * 1.1, r, r * 2.2, r * 0.3);
+    c.fill();
+    c.fillStyle = '#FDBA74';
+    c.beginPath();
+    c.roundRect(cx - r * 0.35, cy - r * 0.9, r * 0.7, r * 1.6, r * 0.2);
+    c.fill();
+    c.fillStyle = '#fff';
+    c.font = `bold ${r * 0.55}px sans-serif`;
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText('ちゅ', cx, cy);
+  }
+
+  function drawNext() {
+    nextCtx.clearRect(0, 0, 48, 72);
+    if (!nextPair) return;
+    const r = 14;
+    drawCat(nextCtx, 24, 20, r, nextPair.a.type);
+    drawCat(nextCtx, 24, 52, r, nextPair.b.type);
+  }
+
+  function spawnParticles(gx, gy, typeId) {
+    const cx = gx * cellSize + cellSize / 2;
+    const cy = gy * cellSize + cellSize / 2;
+    const color = TYPES[typeId].color;
+    for (let i = 0; i < 8; i++) {
+      particles.push({
+        x: cx, y: cy,
+        vx: (Math.random() - 0.5) * 6,
+        vy: (Math.random() - 0.8) * 5,
+        r: 2 + Math.random() * 3,
+        color,
+        life: 300 + Math.random() * 200
+      });
+    }
+  }
+
+  function updateScore() {
+    document.getElementById('score').textContent = score.toLocaleString();
+  }
+
+  function wait(ms) {
+    return new Promise(r => setTimeout(r, ms));
+  }
+
+  // 起動
+  init();
+})();
+</script>
+</body>
+</html>
