@@ -72,8 +72,8 @@ header{padding:2px 8px}.title{font-size:14px}.score-value{font-size:14px}
 .rcard{background:#fff;border:3px solid #e85a4f;border-radius:18px;padding:12px 22px;text-align:center;box-shadow:0 6px 20px rgba(232,90,79,.25);min-width:220px;margin-top:6px}
 .rcard .rt{font-size:15px;font-weight:800;color:#e85a4f}.rcard .rs{font-size:34px;font-weight:800;color:#264653}.rcard .rc{font-size:14px;color:#444;margin:2px 0}
 .badge{display:inline-block;background:linear-gradient(135deg,#C9A227,#f4a261);color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:12px}
-#zukan,#stampbook{display:none;position:fixed;inset:0;z-index:80;background:rgba(255,245,240,.98);flex-direction:column;align-items:center;padding:12px;gap:8px;touch-action:pan-y}
-#zukan.open,#stampbook.open{display:flex}.zk-tabs{display:flex;gap:6px;width:100%;max-width:340px}.zk-tabs .mode-btn{flex:1;padding:8px;text-align:center;font-size:12px}
+#zukan,#stampbook,#howto{display:none;position:fixed;inset:0;z-index:80;background:rgba(255,245,240,.98);flex-direction:column;align-items:center;padding:12px;gap:8px;touch-action:pan-y}
+#zukan.open,#stampbook.open,#howto.open{display:flex}.zk-tabs{display:flex;gap:6px;width:100%;max-width:340px}.zk-tabs .mode-btn{flex:1;padding:8px;text-align:center;font-size:12px}
 #zk-list{flex:1;overflow-y:auto;width:100%;max-width:340px;display:flex;flex-direction:column;gap:6px;touch-action:pan-y}
 .zk-item{display:flex;gap:10px;align-items:center;background:#fff;border-radius:12px;padding:8px;box-shadow:0 1px 6px rgba(0,0,0,.08)}
 .zk-ic{width:44px;height:44px;flex-shrink:0;font-size:32px;display:flex;align-items:center;justify-content:center}.zk-ic.lock{filter:brightness(0);opacity:.3}
@@ -88,7 +88,7 @@ header{padding:2px 8px}.title{font-size:14px}.score-value{font-size:14px}
 @keyframes pon{0%{transform:scale(3.4) rotate(var(--a));opacity:0}70%{transform:scale(.88) rotate(var(--a));opacity:1}100%{transform:scale(1) rotate(var(--a))}}
 @keyframes fadeup{0%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-10px)}}
 .crown{text-align:center;font-size:16px;font-weight:800;color:#C9A227;margin:4px 0}
-#sb-box{width:100%;max-width:340px;flex:1;overflow-y:auto}
+#sb-box,#ht-box{width:100%;max-width:340px;flex:1;overflow-y:auto}
 </style>
 </head>
 <body>
@@ -138,6 +138,7 @@ header{padding:2px 8px}.title{font-size:14px}.score-value{font-size:14px}
 <div class="enemy-sel" id="enemy-sel" style="display:none"></div>
 <button class="mode-btn" id="mode-attack" type="button">2分アタック<small>120秒でハイスコアを競う</small></button>
 <div id="stamp-inline" style="display:none"></div>
+<button class="btn secondary" id="howto-btn" type="button">あそびかた</button>
 <button class="btn secondary" id="stamp-btn" type="button">スタンプ帳</button>
 <button class="btn secondary" id="zukan-btn" type="button">おうち図鑑</button>
 </div>
@@ -159,6 +160,7 @@ header{padding:2px 8px}.title{font-size:14px}.score-value{font-size:14px}
 <div class="controls-hint" id="main-hint">連鎖で敵にダメージ！つきで倍率アップ</div>
 </div>
 </div>
+<div id="howto"><div class="overlay-title" style="font-size:20px">あそびかた</div><div id="ht-box"><div class="zk-item"><div class="zk-ds" style="font-size:13px;line-height:1.7"><b>🐱 ねこを消そう</b><br>ねこが2ひきずつ落ちてくるよ。同じ色を4ひき以上くっつけると消えるよ。</div></div><div class="zk-item"><div class="zk-ds" style="font-size:13px;line-height:1.7"><b>⚡ 連鎖で大ダメージ</b><br>消えたあとにまた4ひきそろうと「連鎖」！ 連鎖するほど高得点で、敵に大ダメージ。</div></div><div class="zk-item"><div class="zk-ds" style="font-size:13px;line-height:1.7"><b>⭐ ★つきは倍率UP</b><br>レアな★つきが消えると、点数とダメージが2倍。</div></div><div class="zk-item"><div class="zk-ds" style="font-size:13px;line-height:1.7"><b>⚫ おじゃま・ちゅ〜る</b><br>灰色のおじゃまは、となりのねこを消すと一緒に消えるよ。ちゅ〜るが落ちてきたら、その列がまるごと消えるよ。</div></div><div class="zk-item"><div class="zk-ds" style="font-size:13px;line-height:1.7"><b>👆 そうさ</b><br>ボタンの ← → で移動、↻ で回転、↓ で速く、⬇ で一気に落とす。画面のスワイプやタップでもOK。HOLDをタップするとキープできるよ。<br>キーボード：← → ↓、Zで回転、スペースで一気に落下、Cでホールド。</div></div><div class="zk-item"><div class="zk-ds" style="font-size:13px;line-height:1.7"><b>🏁 モード</b><br>エンドレス：ハイスコア挑戦<br>ステージクリア：10体の敵を順番に倒してスタンプを集めよう<br>おうち対戦：倒した敵を選んで勝負<br>2分アタック：120秒でスコアを競う</div></div></div><button class="btn secondary" id="ht-close" type="button">とじる</button></div>
 <div id="stampbook"><div class="overlay-title" style="font-size:20px">🐾 スタンプ帳</div><div id="sb-box"></div><button class="btn secondary" id="sb-close" type="button">とじる</button></div>
 <div id="zukan"><div class="zk-tabs"><button class="mode-btn selected" id="zk-tab-cat" type="button">ねこたち（6種）</button><button class="mode-btn" id="zk-tab-en" type="button">おうちの敵（10種）</button></div><div id="zk-list"></div><button class="btn secondary" id="zk-close" type="button">とじる</button></div>
 <script>
@@ -225,7 +227,7 @@ bindBtn('settings-btn',toggleSettings);
 bindBtn('title-btn',function(){stopBgm();stageCleared=false;gameOver=false;isPlaying=false;isPaused=false;settingsOpen=false;showModeSelect()});
 bindBtn('mode-endless',function(){selectMode('endless')});
 bindBtn('mode-stage',function(){selectMode('stage')});
-bindBtn('mode-battle',function(){selectMode('battle')});bindBtn('mode-attack',function(){selectMode('attack')});bindBtn('zukan-btn',openZukan);bindBtn('stamp-btn',function(){document.getElementById('stampbook').classList.add('open');renderStamps(document.getElementById('sb-box'))});bindBtn('sb-close',function(){document.getElementById('stampbook').classList.remove('open')});bindBtn('zk-close',function(){document.getElementById('zukan').classList.remove('open')});bindBtn('zk-tab-cat',function(){zkTab='cat';renderZukan()});bindBtn('zk-tab-en',function(){zkTab='en';renderZukan()});
+bindBtn('mode-battle',function(){selectMode('battle')});bindBtn('mode-attack',function(){selectMode('attack')});bindBtn('zukan-btn',openZukan);bindBtn('howto-btn',function(){document.getElementById('howto').classList.add('open')});bindBtn('ht-close',function(){document.getElementById('howto').classList.remove('open')});bindBtn('stamp-btn',function(){document.getElementById('stampbook').classList.add('open');renderStamps(document.getElementById('sb-box'))});bindBtn('sb-close',function(){document.getElementById('stampbook').classList.remove('open')});bindBtn('zk-close',function(){document.getElementById('zukan').classList.remove('open')});bindBtn('zk-tab-cat',function(){zkTab='cat';renderZukan()});bindBtn('zk-tab-en',function(){zkTab='en';renderZukan()});
 document.getElementById('toggle-se').onclick=function(){seEnabled=!seEnabled;try{localStorage.setItem('nyanpuyo_se',seEnabled?'1':'0')}catch(e){}updateToggles()};
 document.getElementById('toggle-bgm').onclick=function(){bgmEnabled=!bgmEnabled;try{localStorage.setItem('nyanpuyo_bgm',bgmEnabled?'1':'0')}catch(e){}updateToggles();initAudio();if(bgmEnabled&&isPlaying&&!isPaused)startBgm();else stopBgm()};
 bindCtrl('btn-left',function(){if(canControl())move(-1)},false);
