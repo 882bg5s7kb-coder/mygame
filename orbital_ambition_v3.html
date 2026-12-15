@@ -1,0 +1,1354 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ORBITAL AMBITION - Mobile & Desktop v0.3</title>
+<style>
+  :root {
+    --bg-dark: #060911;
+    --bg-panel: #0d1424;
+    --bg-card: #162036;
+    --bg-hover: #1e2c4a;
+    --border: #2a3b5c;
+    --text-main: #e2e8f0;
+    --text-muted: #94a3b8;
+    --accent-cyan: #00e5ff;
+    --accent-amber: #ffb300;
+    --accent-green: #10b981;
+    --accent-red: #ef4444;
+    --euf-color: #3b82f6;
+    --opf-color: #ef4444;
+    --neutral-color: #64748b;
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Kaku Gothic ProN', 'Meiryo', sans-serif; -webkit-tap-highlight-color: transparent; }
+  body {
+    background-color: var(--bg-dark); color: var(--text-main);
+    height: 100dvh; display: flex; flex-direction: column; overflow: hidden; user-select: none;
+  }
+
+  /* ヘッダー */
+  header {
+    background: var(--bg-panel); border-bottom: 1px solid var(--border);
+    padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; z-index: 20; flex-shrink: 0;
+  }
+  .title { font-size: 0.95rem; font-weight: 800; letter-spacing: 1px; color: var(--accent-cyan); white-space: nowrap; }
+  .status-bar {
+    display: flex; gap: 10px; font-size: 0.78rem; background: var(--bg-dark);
+    padding: 4px 10px; border-radius: 16px; border: 1px solid var(--border); overflow-x: auto; white-space: nowrap;
+  }
+  .status-item span { font-weight: bold; color: var(--accent-amber); margin-left: 3px; }
+  .header-actions { display: flex; gap: 6px; flex-shrink: 0; }
+
+  /* ボタン類（スマホでも押しやすい40px基準） */
+  .btn {
+    background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border);
+    padding: 8px 12px; border-radius: 6px; cursor: pointer; font-size: 0.82rem; font-weight: bold;
+    transition: 0.15s; min-height: 36px; display: inline-flex; align-items: center; justify-content: center;
+  }
+  .btn:active:not(:disabled) { transform: scale(0.97); }
+  .btn:hover:not(:disabled) { border-color: var(--accent-cyan); background: var(--bg-hover); }
+  .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+  .btn-sm { padding: 5px 10px; min-height: 30px; font-size: 0.78rem; }
+  .btn-cyan { border-color: var(--accent-cyan); color: var(--accent-cyan); }
+  .btn-cyan:hover:not(:disabled) { background: var(--accent-cyan); color: #000; }
+  .btn-primary { background: var(--accent-amber); color: #000; border-color: var(--accent-amber); }
+  .btn-primary:hover:not(:disabled) { background: #ffc436; }
+  .btn-danger { border-color: var(--accent-red); color: #fca5a5; }
+  .btn-danger:hover:not(:disabled) { background: var(--accent-red); color: #fff; }
+
+  /* メインレイアウト（PC：横並び / スマホ：縦並び） */
+  main { display: flex; flex: 1; overflow: hidden; flex-direction: row; }
+
+  /* 戦略マップエリア */
+  #map-container {
+    flex: 1.6; position: relative;
+    background: radial-gradient(circle at 35% 50%, #101c33 0%, #05080f 100%);
+    overflow: hidden; display: flex; flex-direction: column;
+  }
+  svg#strategy-map { width: 100%; height: 100%; display: block; touch-action: manipulation; }
+  .area-divider { stroke: #1e293b; stroke-width: 2; stroke-dasharray: 8 6; }
+  .area-label { fill: #334155; font-size: 13px; font-weight: bold; letter-spacing: 2px; pointer-events: none; }
+  .route-line { stroke: #334155; stroke-width: 2.5; stroke-dasharray: 5 5; transition: 0.3s; }
+  .route-line.supplied-euf { stroke: #2563eb; stroke-width: 3; stroke-dasharray: none; opacity: 0.85; }
+  .route-line.supplied-opf { stroke: #dc2626; stroke-width: 3; stroke-dasharray: none; opacity: 0.85; }
+  .route-line.move-target { stroke: var(--accent-amber); stroke-width: 4; stroke-dasharray: none; animation: pulseLine 1s infinite; }
+  @keyframes pulseLine { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+  .node-group { cursor: pointer; }
+  .node-hit-area { fill: transparent; } /* スマホ指タップ用の広い当たり判定 */
+  .node-circle { stroke-width: 2.5; transition: 0.2s; }
+  .node-selected { stroke: var(--accent-amber) !important; stroke-width: 4; filter: drop-shadow(0 0 10px var(--accent-amber)); }
+  .node-target-ring { fill: none; stroke: var(--accent-amber); stroke-width: 2.5; stroke-dasharray: 5 3; }
+  .node-label { fill: var(--text-main); font-size: 12px; font-weight: bold; text-anchor: middle; pointer-events: none; text-shadow: 0 1px 4px #000, 0 0 8px #000; }
+  .unit-badge { font-size: 12px; font-weight: 800; fill: #fff; text-anchor: middle; pointer-events: none; }
+  .faction-pill { font-size: 11px; font-weight: bold; text-anchor: middle; pointer-events: none; text-shadow: 0 1px 3px #000; }
+
+  /* マップ上部のヒントバー */
+  #map-hint {
+    position: absolute; top: 8px; left: 8px; right: 8px;
+    background: rgba(13, 20, 36, 0.9); border: 1px solid var(--border);
+    padding: 6px 12px; border-radius: 6px; font-size: 0.78rem; color: var(--accent-cyan);
+    display: flex; justify-content: space-between; align-items: center; gap: 8px; pointer-events: none; z-index: 5;
+  }
+
+  /* サイドパネル（コマンド＆タブ） */
+  #side-panel {
+    flex: 1.2; min-width: 380px; max-width: 460px; background: var(--bg-panel);
+    border-left: 1px solid var(--border); display: flex; flex-direction: column; overflow: hidden;
+  }
+  .tab-bar { display: flex; border-bottom: 1px solid var(--border); background: var(--bg-dark); flex-shrink: 0; }
+  .tab-btn {
+    flex: 1; padding: 11px 4px; background: transparent; border: none; color: var(--text-muted);
+    font-weight: bold; font-size: 0.82rem; cursor: pointer; border-bottom: 3px solid transparent; transition: 0.2s;
+  }
+  .tab-btn.active { color: var(--accent-cyan); border-bottom-color: var(--accent-cyan); background: var(--bg-panel); }
+  .tab-badge { background: var(--accent-amber); color: #000; font-size: 0.68rem; padding: 1px 5px; border-radius: 10px; margin-left: 3px; }
+
+  .tab-content {
+    flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;
+    padding: 12px; padding-bottom: calc(16px + var(--safe-bottom));
+    display: none; flex-direction: column; gap: 10px;
+  }
+  .tab-content.active { display: flex; }
+
+  .panel-box { background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: 11px; }
+  .panel-title {
+    font-size: 0.84rem; color: var(--accent-cyan); border-bottom: 1px solid var(--border);
+    padding-bottom: 6px; margin-bottom: 8px; font-weight: bold; display: flex; justify-content: space-between; align-items: center; gap: 6px;
+  }
+  .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 0.8rem; }
+  .info-grid div span { font-weight: bold; }
+
+  /* ユニットカード */
+  .unit-card {
+    background: var(--bg-dark); border: 1px solid var(--border); border-left: 4px solid var(--euf-color);
+    border-radius: 6px; padding: 9px 10px; margin-bottom: 6px; transition: 0.15s;
+  }
+  .unit-card.opf { border-left-color: var(--opf-color); }
+  .unit-card.selected { border-color: var(--accent-amber); background: #1c2538; }
+  .unit-card.moved { opacity: 0.55; }
+  .unit-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; gap: 6px; }
+  .unit-stats { font-size: 0.74rem; color: var(--text-muted); display: flex; flex-wrap: wrap; gap: 8px; }
+  .hp-bar-bg { width: 100%; height: 4px; background: #1e293b; border-radius: 2px; margin-top: 6px; overflow: hidden; }
+  .hp-bar-fill { height: 100%; background: var(--accent-green); transition: width 0.3s; }
+
+  /* 開発・生産リスト */
+  .dev-card { background: var(--bg-dark); border: 1px solid var(--border); border-radius: 6px; padding: 10px; margin-bottom: 8px; }
+  .dev-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 8px; }
+  .progress-bg { width: 100%; height: 6px; background: #1e293b; border-radius: 3px; overflow: hidden; margin: 6px 0; }
+  .progress-fill { height: 100%; background: var(--accent-cyan); transition: width 0.3s; }
+
+  /* PC用下部ログ / スマホ用ログタブ切り替え */
+  #pc-log-container {
+    height: 135px; border-top: 1px solid var(--border); background: #05080f;
+    padding: 8px 12px; display: flex; flex-direction: column; flex-shrink: 0;
+  }
+  .log-scroll { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; font-size: 0.78rem; line-height: 1.55; color: var(--text-muted); }
+  .log-important { color: var(--accent-amber); font-weight: bold; }
+  .log-battle { color: #f87171; }
+  .log-capture { color: #34d399; font-weight: bold; }
+  .log-tech { color: #38bdf8; font-weight: bold; }
+
+  /* スマホ用・移動先クイック選択バー（マップの下にもボタンを出す） */
+  #mobile-move-bar {
+    display: none; background: #172033; border-top: 1px solid var(--accent-amber);
+    padding: 6px 10px; gap: 6px; overflow-x: auto; white-space: nowrap; align-items: center; flex-shrink: 0;
+  }
+
+  /* モーダル共通 */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0, 0, 0, 0.88);
+    display: flex; justify-content: center; align-items: center; z-index: 100; padding: 12px;
+  }
+  .modal-card {
+    background: var(--bg-panel); border: 1px solid var(--accent-cyan); border-radius: 10px;
+    padding: 18px; max-width: 680px; width: 100%; max-height: 92dvh; overflow-y: auto;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.85);
+  }
+  .faction-cards { display: flex; gap: 12px; margin-top: 16px; }
+  .faction-card {
+    flex: 1; background: var(--bg-card); border: 1px solid var(--border); padding: 14px;
+    border-radius: 8px; cursor: pointer; transition: 0.2s;
+  }
+  .faction-card:hover { border-color: var(--accent-amber); }
+
+  /* 戦術バトルモーダル */
+  .battle-arena { display: flex; gap: 10px; margin: 12px 0; }
+  .battle-side { flex: 1; background: var(--bg-dark); border: 1px solid var(--border); border-radius: 6px; padding: 8px; max-height: 180px; overflow-y: auto; }
+  .battle-log {
+    background: #04060b; border: 1px solid var(--border); border-radius: 6px;
+    height: 120px; overflow-y: auto; padding: 8px; font-size: 0.78rem; line-height: 1.5; margin-bottom: 12px;
+  }
+  .tactic-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+  /* ==========================================
+     レスポンシブ対応（スマホ・タブレット縦画面）
+     ========================================== */
+  @media (max-width: 820px) {
+    header { flex-wrap: wrap; padding: 6px 10px; gap: 6px; }
+    .title { font-size: 0.88rem; }
+    .title span { display: none; }
+    .status-bar { order: 3; width: 100%; justify-content: space-around; font-size: 0.75rem; padding: 4px 8px; }
+    .header-actions .btn { padding: 5px 9px; min-height: 32px; font-size: 0.76rem; }
+
+    main { flex-direction: column; }
+    #map-container { flex: none; height: 38dvh; min-height: 220px; border-bottom: 1px solid var(--border); }
+    #map-hint { font-size: 0.72rem; padding: 4px 8px; top: 6px; left: 6px; right: 6px; }
+
+    #side-panel { flex: 1; min-width: 100%; max-width: 100%; border-left: none; }
+    #pc-log-container { display: none; } /* スマホではタブ内にログを統合して画面を広く使う */
+    .mobile-only-tab { display: block !important; }
+
+    .faction-cards { flex-direction: column; }
+    .battle-arena { flex-direction: column; }
+    .battle-side { max-height: 120px; }
+    .tactic-btns { grid-template-columns: 1fr; }
+  }
+  .mobile-only-tab { display: none; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="title">ORBITAL AMBITION <span>// v0.3</span></div>
+  <div class="status-bar">
+    <div class="status-item">陣営:<span id="ui-faction">-</span></div>
+    <div class="status-item">T:<span id="ui-turn">1</span></div>
+    <div class="status-item">資金:<span id="ui-funds">0</span><small id="ui-inc-f" style="color:var(--accent-green);"></small></div>
+    <div class="status-item">資源:<span id="ui-resources">0</span><small id="ui-inc-r" style="color:var(--accent-green);"></small></div>
+  </div>
+  <div class="header-actions">
+    <button class="btn" onclick="saveGame()">保存</button>
+    <button class="btn" onclick="loadGame()">読込</button>
+    <button class="btn btn-primary" id="btn-end-turn" onclick="endTurn()">ターン終了 ▶</button>
+  </div>
+</header>
+
+<main>
+  <!-- 戦略マップ -->
+  <div id="map-container">
+    <div id="map-hint">
+      <span id="hint-text">拠点をタップして部隊の確認・生産・移動</span>
+      <button class="btn btn-danger btn-sm" id="btn-cancel-move" style="display:none; pointer-events:auto;" onclick="cancelMoveSelection()">解除</button>
+    </div>
+    <svg id="strategy-map" viewBox="0 0 800 540" preserveAspectRatio="xMidYMid meet"></svg>
+  </div>
+
+  <!-- スマホでもワンタップで進軍できるクイック移動バー -->
+  <div id="mobile-move-bar"></div>
+
+  <!-- コマンド＆タブパネル -->
+  <div id="side-panel">
+    <div class="tab-bar">
+      <button class="tab-btn active" id="tab-btn-base" onclick="switchTab('base')">拠点・部隊</button>
+      <button class="tab-btn" id="tab-btn-tech" onclick="switchTab('tech')">技術開発<span class="tab-badge" id="tech-badge" style="display:none;">!</span></button>
+      <button class="tab-btn" id="tab-btn-pilot" onclick="switchTab('pilot')">エース</button>
+      <button class="tab-btn mobile-only-tab" id="tab-btn-log" onclick="switchTab('log')">戦況ログ<span class="tab-badge" id="log-badge" style="display:none; background:var(--accent-cyan);">N</span></button>
+    </div>
+
+    <!-- タブ1：拠点・部隊 -->
+    <div class="tab-content active" id="tab-base">
+      <div class="panel-box">
+        <div class="panel-title">
+          <span id="node-name">拠点未選択</span>
+          <span id="node-owner-badge" style="font-size:0.72rem; padding:2px 8px; border-radius:4px;">-</span>
+        </div>
+        <div class="info-grid">
+          <div>補給: <span id="node-supply">-</span></div>
+          <div>防衛地形: <span id="node-defense">-</span></div>
+          <div>資金収入: <span id="node-income-f">-</span></div>
+          <div>資源収入: <span id="node-income-r">-</span></div>
+          <div>生産工場: <span id="node-factory">-</span></div>
+          <div>駐留数: <span id="node-unit-count">-</span></div>
+        </div>
+      </div>
+
+      <div class="panel-box">
+        <div class="panel-title">
+          <span>駐留部隊（タップで選択）</span>
+          <button class="btn btn-cyan btn-sm" id="btn-move-all" style="display:none;" onclick="selectAllMovableUnits()">全選択</button>
+        </div>
+        <div id="unit-list"></div>
+      </div>
+
+      <div class="panel-box" id="production-panel" style="display:none;">
+        <div class="panel-title">兵器生産（開発完了済みの機体）</div>
+        <div id="production-list"></div>
+      </div>
+    </div>
+
+    <!-- タブ2：技術開発 -->
+    <div class="tab-content" id="tab-tech">
+      <div class="panel-box">
+        <div class="panel-title">基礎技術投資（毎ターン自動投資）</div>
+        <p style="font-size:0.76rem; color:var(--text-muted); margin-bottom:8px;">
+          技術レベルが上がると新型機の開発プランが解放されます。
+        </p>
+        <div id="tech-levels-list"></div>
+      </div>
+
+      <div class="panel-box">
+        <div class="panel-title">開発プラン（試作・量産化）</div>
+        <div id="dev-plans-list"></div>
+      </div>
+    </div>
+
+    <!-- タブ3：エースパイロット人事 -->
+    <div class="tab-content" id="tab-pilot">
+      <div class="panel-box">
+        <div class="panel-title">エースパイロット配属</div>
+        <p style="font-size:0.76rem; color:var(--text-muted); margin-bottom:8px;">
+          搭乗機の攻撃力が上昇し、同拠点の味方全体に指揮官ボーナスを付与します。
+        </p>
+        <div id="pilot-list"></div>
+      </div>
+    </div>
+
+    <!-- タブ4：スマホ用ログタブ -->
+    <div class="tab-content" id="tab-log">
+      <div class="panel-box" style="flex:1; display:flex; flex-direction:column;">
+        <div class="panel-title">戦況レポート履歴</div>
+        <div class="log-scroll" id="mobile-log-content"></div>
+      </div>
+    </div>
+
+    <!-- PC用下部ログ -->
+    <div id="pc-log-container">
+      <div style="font-size:0.75rem; color:var(--accent-cyan); font-weight:bold; margin-bottom:4px;">戦況レポート</div>
+      <div class="log-scroll" id="pc-log-content"></div>
+    </div>
+  </div>
+</main>
+
+<!-- スタート画面モーダル -->
+<div class="modal-overlay" id="start-modal">
+  <div class="modal-card" style="max-width:540px; text-align:center;">
+    <h2 style="color:var(--accent-cyan); letter-spacing:2px; margin-bottom:8px;">ORBITAL AMBITION</h2>
+    <p style="font-size:0.85rem; color:var(--text-muted); line-height:1.5;">
+      技術開発で新型機をロールアウトし、エースを配属して敵本拠地を制圧せよ。<br>指揮を執る陣営を選択してください。
+    </p>
+    <div class="faction-cards">
+      <div class="faction-card" onclick="startGame('EUF')">
+        <h3 style="color:var(--euf-color); margin-bottom:6px; font-size:1rem;">地球統合連邦軍 (EUF)</h3>
+        <p style="font-size:0.78rem; color:var(--text-muted); line-height:1.4;">
+          豊富な資金と拠点数を誇る。技術投資で高性能な試作機・量産機を開発し物量で圧倒する大器晩成型。
+        </p>
+      </div>
+      <div class="faction-card" onclick="startGame('OPF')">
+        <h3 style="color:var(--opf-color); margin-bottom:6px; font-size:1rem;">軌道公国軍 (OPF)</h3>
+        <p style="font-size:0.78rem; color:var(--text-muted); line-height:1.4;">
+          初期から人型機動兵器（MB）と優秀なエースを擁する。電撃戦で地球圏の重要拠点を奪取する短期決戦型。
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 戦術戦闘モーダル -->
+<div class="modal-overlay" id="battle-modal" style="display:none;">
+  <div class="modal-card">
+    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:8px;">
+      <h3 style="color:var(--accent-amber); font-size:0.95rem;" id="battle-title">⚔ 局地戦術バトル</h3>
+      <span id="battle-round" style="font-size:0.8rem; color:var(--accent-cyan); font-weight:bold;">ROUND 1 / 3</span>
+    </div>
+    <div class="battle-arena">
+      <div class="battle-side" id="battle-atk-side"></div>
+      <div class="battle-side" id="battle-def-side"></div>
+    </div>
+    <div class="battle-log" id="battle-log"></div>
+    <div class="tactic-btns" id="battle-controls"></div>
+  </div>
+</div>
+
+<!-- イベント・ゲーム終了モーダル -->
+<div class="modal-overlay" id="event-modal" style="display:none;">
+  <div class="modal-card" id="event-modal-body" style="max-width:480px; text-align:center;"></div>
+</div>
+
+<script>
+// ==========================================
+// 1. マスターデータ定義
+// ==========================================
+const UNIT_TYPES = {
+  euf_tank:  { id: 'euf_tank',  faction: 'EUF', name: '61式重戦車隊',         type: '戦車', hp: 100, atk: 22, def: 15, range: 1, costF: 180, costR: 80 },
+  euf_fly:   { id: 'euf_fly',   faction: 'EUF', name: '支援戦闘機セイバー',   type: '航空', hp: 90,  atk: 28, def: 12, range: 2, costF: 240, costR: 120 },
+  euf_mb1:   { id: 'euf_mb1',   faction: 'EUF', name: '量産型MB ガーディアン', type: 'MB',   hp: 140, atk: 38, def: 24, range: 1, costF: 420, costR: 250 },
+  euf_sniper:{ id: 'euf_sniper',faction: 'EUF', name: '砲撃型MB キャノン',     type: 'MB',   hp: 130, atk: 48, def: 20, range: 2, costF: 520, costR: 320 },
+  euf_gundam:{ id: 'euf_gundam',faction: 'EUF', name: '試作型MB ヴァルキリー', type: '試作', hp: 230, atk: 75, def: 45, range: 1, costF: 1100,costR: 700 },
+
+  opf_mb1:   { id: 'opf_mb1',   faction: 'OPF', name: '汎用MB センチュリオン', type: 'MB',   hp: 135, atk: 36, def: 22, range: 1, costF: 360, costR: 210 },
+  opf_art:   { id: 'opf_art',   faction: 'OPF', name: '支援砲撃艇ガトル',     type: '艦艇', hp: 100, atk: 32, def: 14, range: 2, costF: 260, costR: 140 },
+  opf_mb2:   { id: 'opf_mb2',   faction: 'OPF', name: '高機動MB ファントム',   type: 'MB',   hp: 165, atk: 52, def: 30, range: 1, costF: 620, costR: 380 },
+  opf_gel:   { id: 'opf_gel',   faction: 'OPF', name: '決戦型MB ナイトメア',   type: 'MB',   hp: 195, atk: 64, def: 38, range: 1, costF: 820, costR: 500 },
+  opf_ma:    { id: 'opf_ma',    faction: 'OPF', name: '大型MA ベヒーモス',     type: 'MA',   hp: 300, atk: 85, def: 50, range: 2, costF: 1300,costR: 850 }
+};
+
+const DEV_PLANS = [
+  { id: 'plan_euf_mb1',   faction: 'EUF', unitId: 'euf_mb1',    reqTech: 'mb', reqLv: 2, costF: 500,  turns: 1, desc: '連邦初の量産型人型機動兵器。戦車隊を凌駕する汎用性を持つ。' },
+  { id: 'plan_euf_sniper',faction: 'EUF', unitId: 'euf_sniper', reqTech: 'mb', reqLv: 4, costF: 700,  turns: 1, desc: '長距離ビーム砲を装備した中距離支援型MB。' },
+  { id: 'plan_euf_gundam',faction: 'EUF', unitId: 'euf_gundam', reqTech: 'sp', reqLv: 5, costF: 1200, turns: 2, desc: '超硬質装甲と高出力ジェネレータを搭載した白兵戦用試作機。' },
+  { id: 'plan_opf_mb2',   faction: 'OPF', unitId: 'opf_mb2',    reqTech: 'mb', reqLv: 3, costF: 600,  turns: 1, desc: '推力を大幅強化した高機動MB。エースの搭乗に最適。' },
+  { id: 'plan_opf_gel',   faction: 'OPF', unitId: 'opf_gel',    reqTech: 'mb', reqLv: 5, costF: 900,  turns: 2, desc: 'ビーム兵器を標準装備した公国軍の次世代主力MB。' },
+  { id: 'plan_opf_ma',    faction: 'OPF', unitId: 'opf_ma',     reqTech: 'sp', reqLv: 4, costF: 1100, turns: 2, desc: 'メガ粒子砲と重装甲を備えた拠点制圧用大型MA。' }
+];
+
+const INITIAL_PILOTS = [
+  { id: 'p_amuro',  faction: 'EUF', name: 'レイ・ハワード',     atkBonus: 18, cmdBonus: 10, desc: '驚異的な反応速度を持つ若き天才パイロット。' },
+  { id: 'p_bright', faction: 'EUF', name: 'ブライト・リード',   atkBonus: 8,  cmdBonus: 20, desc: '冷静な戦術眼で味方全体の士気と命中を高める指揮官。' },
+  { id: 'p_ryu',    faction: 'EUF', name: 'カイ・シデンバーグ', atkBonus: 12, cmdBonus: 8,  desc: '中距離射撃戦を得意とするベテランパイロット。' },
+  { id: 'p_char',   faction: 'OPF', name: 'シャア・フォン・紅蓮', atkBonus: 22, cmdBonus: 15, desc: '「紅の彗星」の異名を持つ公国最高のエース。' },
+  { id: 'p_ramba',  faction: 'OPF', name: 'ランバ・ラルド',     atkBonus: 15, cmdBonus: 18, desc: 'ゲリラ戦と白兵戦に長けた歴戦の猛将。' },
+  { id: 'p_gihren', faction: 'OPF', name: 'アナベル・ガトー',   atkBonus: 19, cmdBonus: 12, desc: '「ソロモンの悪夢」と恐れられる信念の騎士。' }
+];
+
+const INITIAL_NODES = [
+  { id: 'hq_euf',    name: 'ジャブロー(連邦HQ)', x: 115, y: 445, area: 'EARTH', owner: 'EUF',     isHQ: true,  factory: true,  incF: 550, incR: 350, def: 1.3, links: ['na_base', 'eu_base', 'orbit_1'] },
+  { id: 'na_base',   name: '北米工業地帯',       x: 105, y: 295, area: 'EARTH', owner: 'EUF',     isHQ: false, factory: true,  incF: 400, incR: 350, def: 1.1, links: ['hq_euf', 'pacific', 'orbit_1'] },
+  { id: 'eu_base',   name: '欧州防衛拠点',       x: 275, y: 435, area: 'EARTH', owner: 'EUF',     isHQ: false, factory: false, incF: 300, incR: 250, def: 1.2, links: ['hq_euf', 'asia_base'] },
+  { id: 'pacific',   name: '太平洋基地',         x: 245, y: 275, area: 'EARTH', owner: 'NEUTRAL', isHQ: false, factory: false, incF: 250, incR: 250, def: 1.0, links: ['na_base', 'asia_base', 'orbit_1'] },
+  { id: 'asia_base', name: 'ユーラシア都市',     x: 380, y: 355, area: 'EARTH', owner: 'NEUTRAL', isHQ: false, factory: true,  incF: 300, incR: 500, def: 1.1, links: ['eu_base', 'pacific', 'orbit_2'] },
+  { id: 'orbit_1',   name: '低軌道ステα',        x: 340, y: 145, area: 'SPACE', owner: 'EUF',     isHQ: false, factory: false, incF: 250, incR: 200, def: 1.1, links: ['hq_euf', 'na_base', 'pacific', 'solomon', 'moon_base'] },
+  { id: 'orbit_2',   name: '軌道要塞ゲート',     x: 525, y: 315, area: 'SPACE', owner: 'OPF',     isHQ: false, factory: false, incF: 300, incR: 250, def: 1.3, links: ['asia_base', 'solomon', 'hq_opf'] },
+  { id: 'solomon',   name: '宇宙要塞ソロモン',   x: 525, y: 170, area: 'SPACE', owner: 'OPF',     isHQ: false, factory: true,  incF: 350, incR: 300, def: 1.35,links: ['orbit_1', 'orbit_2', 'moon_base', 'hq_opf'] },
+  { id: 'moon_base', name: '月面都市グラナダ',   x: 665, y: 95,  area: 'SPACE', owner: 'OPF',     isHQ: false, factory: true,  incF: 450, incR: 400, def: 1.2, links: ['orbit_1', 'solomon', 'hq_opf'] },
+  { id: 'hq_opf',    name: 'サイド・ゼロ(公国HQ)',x: 695, y: 265, area: 'SPACE', owner: 'OPF',     isHQ: true,  factory: true,  incF: 550, incR: 400, def: 1.4, links: ['orbit_2', 'solomon', 'moon_base'] }
+];
+
+// ==========================================
+// 2. ゲーム状態管理
+// ==========================================
+let gameState = {};
+let activeBattle = null;
+let currentTab = 'base';
+
+function startGame(faction) {
+  gameState = {
+    playerFaction: faction,
+    turn: 1,
+    funds: { EUF: 1600, OPF: 1400 },
+    resources: { EUF: 1100, OPF: 1000 },
+    tech: {
+      EUF: { mb: { lv: 1, exp: 0, invest: 200 }, sp: { lv: 1, exp: 0, invest: 100 } },
+      OPF: { mb: { lv: 2, exp: 0, invest: 200 }, sp: { lv: 1, exp: 0, invest: 150 } }
+    },
+    unlockedUnits: {
+      EUF: ['euf_tank', 'euf_fly'],
+      OPF: ['opf_mb1', 'opf_art']
+    },
+    activeDev: { EUF: null, OPF: null },
+    nodes: JSON.parse(JSON.stringify(INITIAL_NODES)),
+    units: [],
+    pilots: INITIAL_PILOTS.map(p => ({ ...p, unitId: null })),
+    selectedNodeId: null,
+    selectedUnitIds: [],
+    logs: []
+  };
+
+  spawnUnit('EUF', 'euf_tank', 'hq_euf');
+  spawnUnit('EUF', 'euf_tank', 'hq_euf');
+  spawnUnit('EUF', 'euf_fly',  'na_base');
+  spawnUnit('EUF', 'euf_tank', 'eu_base');
+
+  spawnUnit('OPF', 'opf_mb1', 'hq_opf');
+  spawnUnit('OPF', 'opf_art', 'hq_opf');
+  spawnUnit('OPF', 'opf_mb1', 'solomon');
+  spawnUnit('OPF', 'opf_mb1', 'orbit_2');
+
+  const eufUnit = gameState.units.find(u => u.faction === 'EUF');
+  const opfUnit = gameState.units.find(u => u.faction === 'OPF');
+  if (eufUnit) gameState.pilots.find(p => p.id === 'p_bright').unitId = eufUnit.id;
+  if (opfUnit) gameState.pilots.find(p => p.id === 'p_char').unitId = opfUnit.id;
+
+  document.getElementById('start-modal').style.display = 'none';
+  document.getElementById('pc-log-content').innerHTML = '';
+  document.getElementById('mobile-log-content').innerHTML = '';
+  addLog(`=== 宇宙世紀0079：${faction === 'EUF' ? '地球統合連邦軍' : '軌道公国軍'}として開戦 ===`, 'log-important');
+  selectNode(faction === 'EUF' ? 'hq_euf' : 'hq_opf');
+  updateAll();
+}
+
+function spawnUnit(faction, typeId, nodeId) {
+  const t = UNIT_TYPES[typeId];
+  gameState.units.push({
+    id: 'u_' + Math.random().toString(36).substr(2, 9),
+    faction: faction,
+    typeId: typeId,
+    name: t.name,
+    unitType: t.type,
+    hp: t.hp,
+    maxHp: t.hp,
+    atk: t.atk,
+    def: t.def,
+    range: t.range,
+    nodeId: nodeId,
+    moved: false
+  });
+}
+
+// ==========================================
+// 3. 補給線＆指揮官ボーナス計算
+// ==========================================
+function getSuppliedNodes(faction) {
+  const hq = gameState.nodes.find(n => n.isHQ && n.owner === faction);
+  if (!hq) return new Set();
+  const visited = new Set([hq.id]);
+  const queue = [hq.id];
+  while (queue.length > 0) {
+    const currId = queue.shift();
+    const currNode = gameState.nodes.find(n => n.id === currId);
+    for (const linkId of currNode.links) {
+      const target = gameState.nodes.find(n => n.id === linkId);
+      if (target && target.owner === faction && !visited.has(linkId)) {
+        visited.add(linkId);
+        queue.push(linkId);
+      }
+    }
+  }
+  return visited;
+}
+
+function getUnitCombatStats(unit, node, isSupplied) {
+  const pilot = gameState.pilots.find(p => p.unitId === unit.id);
+  const allyUnitsHere = gameState.units.filter(u => u.nodeId === node.id && u.faction === unit.faction);
+  let maxCmd = 0;
+  allyUnitsHere.forEach(au => {
+    const ap = gameState.pilots.find(p => p.unitId === au.id);
+    if (ap && ap.cmdBonus > maxCmd) maxCmd = ap.cmdBonus;
+  });
+
+  const supplyMod = isSupplied ? 1.0 : 0.65;
+  const pilotAtk = pilot ? pilot.atkBonus : 0;
+  const totalAtk = Math.floor((unit.atk + pilotAtk + maxCmd * 0.5) * supplyMod);
+  const totalDef = Math.floor((unit.def + maxCmd * 0.3) * supplyMod);
+  return { totalAtk, totalDef, pilot, maxCmd };
+}
+
+// ==========================================
+// 4. UI描画・スマホ＆PCインタラクション
+// ==========================================
+function switchTab(tabName) {
+  currentTab = tabName;
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  document.getElementById(`tab-btn-${tabName}`).classList.add('active');
+  document.getElementById(`tab-${tabName}`).classList.add('active');
+  if (tabName === 'log') {
+    document.getElementById('log-badge').style.display = 'none';
+  }
+}
+
+function updateAll() {
+  const pf = gameState.playerFaction;
+  document.getElementById('ui-faction').textContent = pf === 'EUF' ? '連邦' : '公国';
+  document.getElementById('ui-turn').textContent = gameState.turn;
+  document.getElementById('ui-funds').textContent = gameState.funds[pf];
+  document.getElementById('ui-resources').textContent = gameState.resources[pf];
+
+  let incF = 0, incR = 0;
+  gameState.nodes.filter(n => n.owner === pf).forEach(n => { incF += n.incF; incR += n.incR; });
+  const techInvest = gameState.tech[pf].mb.invest + gameState.tech[pf].sp.invest;
+  const netF = incF - techInvest;
+  document.getElementById('ui-inc-f').textContent = `(${netF >= 0 ? '+' : ''}${netF})`;
+  document.getElementById('ui-inc-r').textContent = `(+${incR})`;
+
+  updateHintAndMoveBar();
+  renderMap();
+  renderBaseTab();
+  renderTechTab();
+  renderPilotTab();
+}
+
+function updateHintAndMoveBar() {
+  const hintEl = document.getElementById('hint-text');
+  const cancelBtn = document.getElementById('btn-cancel-move');
+  const moveBar = document.getElementById('mobile-move-bar');
+  const pf = gameState.playerFaction;
+
+  if (gameState.selectedUnitIds.length > 0 && gameState.selectedNodeId) {
+    const originNode = gameState.nodes.find(n => n.id === gameState.selectedNodeId);
+    hintEl.textContent = `${gameState.selectedUnitIds.length}部隊選択中：進軍先をタップ！`;
+    hintEl.style.color = 'var(--accent-amber)';
+    cancelBtn.style.display = 'inline-flex';
+
+    // スマホでも指で確実にタップできるクイック進軍ボタンバーを表示
+    moveBar.style.display = 'flex';
+    moveBar.innerHTML = `<span style="font-size:0.75rem; color:var(--accent-amber); font-weight:bold;">進軍先:</span>`;
+    originNode.links.forEach(linkId => {
+      const target = gameState.nodes.find(n => n.id === linkId);
+      const isEnemy = target.owner !== pf;
+      const btn = document.createElement('button');
+      btn.className = `btn btn-sm ${isEnemy ? 'btn-danger' : 'btn-cyan'}`;
+      btn.textContent = `${isEnemy ? '⚔' : '➡'} ${target.name}`;
+      btn.onclick = () => executeGroupMove(gameState.selectedUnitIds, target.id);
+      moveBar.appendChild(btn);
+    });
+  } else {
+    hintEl.textContent = '拠点をタップして部隊確認・生産・移動';
+    hintEl.style.color = 'var(--accent-cyan)';
+    cancelBtn.style.display = 'none';
+    moveBar.style.display = 'none';
+  }
+}
+
+function cancelMoveSelection() {
+  gameState.selectedUnitIds = [];
+  updateAll();
+}
+
+function renderMap() {
+  const svg = document.getElementById('strategy-map');
+  svg.innerHTML = '';
+
+  svg.innerHTML += `
+    <line x1="0" y1="220" x2="800" y2="220" class="area-divider" />
+    <text x="16" y="205" class="area-label">▲ ORBIT / SPACE（宇宙・軌道）</text>
+    <text x="16" y="242" class="area-label">▼ EARTH（地球・地上）</text>
+  `;
+
+  const suppliedEUF = getSuppliedNodes('EUF');
+  const suppliedOPF = getSuppliedNodes('OPF');
+  const selectedNode = gameState.nodes.find(n => n.id === gameState.selectedNodeId);
+  const validMoveTargets = (gameState.selectedUnitIds.length > 0 && selectedNode) ? new Set(selectedNode.links) : new Set();
+
+  const drawnLinks = new Set();
+  gameState.nodes.forEach(node => {
+    node.links.forEach(targetId => {
+      const pairKey = [node.id, targetId].sort().join('-');
+      if (drawnLinks.has(pairKey)) return;
+      drawnLinks.add(pairKey);
+
+      const target = gameState.nodes.find(n => n.id === targetId);
+      const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      line.setAttribute('x1', node.x); line.setAttribute('y1', node.y);
+      line.setAttribute('x2', target.x); line.setAttribute('y2', target.y);
+
+      let cls = 'route-line';
+      if ((node.id === gameState.selectedNodeId && validMoveTargets.has(target.id)) ||
+          (target.id === gameState.selectedNodeId && validMoveTargets.has(node.id))) {
+        cls += ' move-target';
+      } else if (node.owner === 'EUF' && target.owner === 'EUF' && suppliedEUF.has(node.id) && suppliedEUF.has(target.id)) {
+        cls += ' supplied-euf';
+      } else if (node.owner === 'OPF' && target.owner === 'OPF' && suppliedOPF.has(node.id) && suppliedOPF.has(target.id)) {
+        cls += ' supplied-opf';
+      }
+      line.setAttribute('class', cls);
+      svg.appendChild(line);
+    });
+  });
+
+  gameState.nodes.forEach(node => {
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    g.setAttribute('class', 'node-group');
+    g.onclick = () => onNodeClick(node.id);
+
+    const isMoveTarget = validMoveTargets.has(node.id);
+    const r = node.isHQ ? 24 : 18;
+
+    // スマホ指タップ用の透明な大きい円（半径38px）
+    const hit = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    hit.setAttribute('cx', node.x); hit.setAttribute('cy', node.y);
+    hit.setAttribute('r', 38);
+    hit.setAttribute('class', 'node-hit-area');
+    g.appendChild(hit);
+
+    if (isMoveTarget) {
+      const ring = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      ring.setAttribute('cx', node.x); ring.setAttribute('cy', node.y);
+      ring.setAttribute('r', r + 8);
+      ring.setAttribute('class', 'node-target-ring');
+      g.appendChild(ring);
+    }
+
+    const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    circle.setAttribute('cx', node.x); circle.setAttribute('cy', node.y);
+    circle.setAttribute('r', r);
+    
+    let fill = 'var(--neutral-color)';
+    if (node.owner === 'EUF') fill = 'var(--euf-color)';
+    if (node.owner === 'OPF') fill = 'var(--opf-color)';
+    circle.setAttribute('fill', fill);
+    circle.setAttribute('stroke', isMoveTarget ? 'var(--accent-amber)' : '#fff');
+    circle.setAttribute('class', node.id === gameState.selectedNodeId ? 'node-circle node-selected' : 'node-circle');
+    g.appendChild(circle);
+
+    const unitsHere = gameState.units.filter(u => u.nodeId === node.id);
+    if (unitsHere.length > 0) {
+      const badge = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      badge.setAttribute('x', node.x); badge.setAttribute('y', node.y + 4);
+      badge.setAttribute('class', 'unit-badge');
+      badge.textContent = unitsHere.length;
+      g.appendChild(badge);
+    }
+
+    const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    text.setAttribute('x', node.x); text.setAttribute('y', node.y + r + 15);
+    text.setAttribute('class', 'node-label');
+    text.textContent = (node.factory ? '⚙' : '') + node.name;
+    g.appendChild(text);
+
+    if (isMoveTarget) {
+      const act = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      act.setAttribute('x', node.x); act.setAttribute('y', node.y - r - 8);
+      act.setAttribute('class', 'faction-pill');
+      act.setAttribute('fill', node.owner !== gameState.playerFaction ? '#f87171' : '#fbbf24');
+      act.textContent = node.owner !== gameState.playerFaction ? '⚔侵攻' : '➡移動';
+      g.appendChild(act);
+    }
+
+    svg.appendChild(g);
+  });
+}
+
+function onNodeClick(nodeId) {
+  if (gameState.selectedUnitIds.length > 0 && gameState.selectedNodeId) {
+    const originNode = gameState.nodes.find(n => n.id === gameState.selectedNodeId);
+    if (originNode && originNode.links.includes(nodeId)) {
+      executeGroupMove(gameState.selectedUnitIds, nodeId);
+      return;
+    }
+  }
+  selectNode(nodeId);
+  // スマホで拠点をタップしたら自動的に「拠点・部隊」タブへ切り替える
+  if (currentTab !== 'base') switchTab('base');
+}
+
+function selectNode(nodeId) {
+  gameState.selectedNodeId = nodeId;
+  gameState.selectedUnitIds = [];
+  updateAll();
+}
+
+function renderBaseTab() {
+  const node = gameState.nodes.find(n => n.id === gameState.selectedNodeId);
+  if (!node) return;
+  const pf = gameState.playerFaction;
+  const supplied = getSuppliedNodes(node.owner).has(node.id);
+
+  document.getElementById('node-name').textContent = node.name;
+  const ownerBadge = document.getElementById('node-owner-badge');
+  ownerBadge.textContent = node.owner === 'EUF' ? '連邦軍' : (node.owner === 'OPF' ? '公国軍' : '中立');
+  ownerBadge.style.background = node.owner === 'EUF' ? 'var(--euf-color)' : (node.owner === 'OPF' ? 'var(--opf-color)' : 'var(--neutral-color)');
+
+  const supplyEl = document.getElementById('node-supply');
+  supplyEl.textContent = node.owner === 'NEUTRAL' ? '-' : (supplied ? '良好' : '孤立(弱体)');
+  supplyEl.style.color = supplied ? 'var(--accent-green)' : 'var(--accent-red)';
+
+  document.getElementById('node-defense').textContent = `x${node.def}`;
+  document.getElementById('node-income-f').textContent = `+${node.incF}`;
+  document.getElementById('node-income-r').textContent = `+${node.incR}`;
+  document.getElementById('node-factory').textContent = node.factory ? 'あり' : 'なし';
+
+  const unitsHere = gameState.units.filter(u => u.nodeId === node.id);
+  document.getElementById('node-unit-count').textContent = `${unitsHere.length}部隊`;
+
+  const movableHere = unitsHere.filter(u => u.faction === pf && !u.moved);
+  const moveAllBtn = document.getElementById('btn-move-all');
+  if (movableHere.length > 0) {
+    moveAllBtn.style.display = 'inline-flex';
+    moveAllBtn.textContent = gameState.selectedUnitIds.length === movableHere.length ? '全解除' : `全選択(${movableHere.length})`;
+  } else {
+    moveAllBtn.style.display = 'none';
+  }
+
+  const listEl = document.getElementById('unit-list');
+  listEl.innerHTML = '';
+  if (unitsHere.length === 0) {
+    listEl.innerHTML = '<div style="font-size:0.8rem; color:var(--text-muted); padding:6px;">駐留部隊なし</div>';
+  } else {
+    unitsHere.forEach(u => {
+      const stats = getUnitCombatStats(u, node, supplied);
+      const isSelected = gameState.selectedUnitIds.includes(u.id);
+      const hpPct = Math.max(0, Math.floor((u.hp / u.maxHp) * 100));
+
+      const card = document.createElement('div');
+      card.className = `unit-card ${u.faction === 'OPF' ? 'opf' : ''} ${isSelected ? 'selected' : ''} ${u.moved ? 'moved' : ''}`;
+      if (u.faction === pf && !u.moved) {
+        card.style.cursor = 'pointer';
+        card.onclick = () => toggleUnitSelection(u.id);
+      }
+
+      card.innerHTML = `
+        <div class="unit-header">
+          <div>
+            <span style="font-size:0.68rem; background:#334155; padding:1px 4px; border-radius:3px; margin-right:4px;">${u.unitType}</span>
+            <strong style="font-size:0.84rem;">${u.name}</strong>
+            ${stats.pilot ? `<div style="color:var(--accent-amber); font-size:0.74rem; margin-top:2px;">★パイロット：${stats.pilot.name}</div>` : ''}
+          </div>
+          <span style="font-size:0.74rem; color:${isSelected ? 'var(--accent-amber)' : 'var(--text-muted)'}; font-weight:bold; white-space:nowrap;">
+            ${u.faction !== pf ? '敵部隊' : (u.moved ? '行動済' : (isSelected ? '✔選択中' : '選択'))}
+          </span>
+        </div>
+        <div class="unit-stats">
+          <span>HP:${u.hp}/${u.maxHp}</span>
+          <span>攻:${stats.totalAtk}</span>
+          <span>防:${stats.totalDef}</span>
+          <span>射程:${u.range === 2 ? '遠距離' : '近接'}</span>
+        </div>
+        <div class="hp-bar-bg"><div class="hp-bar-fill" style="width:${hpPct}%; background:${hpPct < 40 ? 'var(--accent-red)' : 'var(--accent-green)'};"></div></div>
+      `;
+      listEl.appendChild(card);
+    });
+  }
+
+  const prodPanel = document.getElementById('production-panel');
+  const prodList = document.getElementById('production-list');
+  if (node.owner === pf && node.factory) {
+    prodPanel.style.display = 'block';
+    prodList.innerHTML = '';
+    gameState.unlockedUnits[pf].forEach(typeId => {
+      const t = UNIT_TYPES[typeId];
+      const canAfford = gameState.funds[pf] >= t.costF && gameState.resources[pf] >= t.costR;
+      const row = document.createElement('div');
+      row.className = 'dev-card';
+      row.style.marginBottom = '6px';
+      row.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <div>
+            <span style="font-size:0.68rem; background:#334155; padding:1px 4px; border-radius:3px;">${t.type}</span>
+            <strong style="font-size:0.84rem;"> ${t.name}</strong>
+            <div style="font-size:0.74rem; color:var(--text-muted); margin-top:3px;">
+              資金:${t.costF} / 資源:${t.costR} ｜ HP:${t.hp} 攻:${t.atk} 防:${t.def}
+            </div>
+          </div>
+          <button class="btn btn-cyan btn-sm" ${canAfford ? '' : 'disabled'} onclick="produceUnit('${t.id}', '${node.id}')">生産</button>
+        </div>
+      `;
+      prodList.appendChild(row);
+    });
+  } else {
+    prodPanel.style.display = 'none';
+  }
+}
+
+function toggleUnitSelection(unitId) {
+  const idx = gameState.selectedUnitIds.indexOf(unitId);
+  if (idx >= 0) gameState.selectedUnitIds.splice(idx, 1);
+  else gameState.selectedUnitIds.push(unitId);
+  updateAll();
+}
+
+function selectAllMovableUnits() {
+  const pf = gameState.playerFaction;
+  const movable = gameState.units.filter(u => u.nodeId === gameState.selectedNodeId && u.faction === pf && !u.moved);
+  if (gameState.selectedUnitIds.length === movable.length) {
+    gameState.selectedUnitIds = [];
+  } else {
+    gameState.selectedUnitIds = movable.map(u => u.id);
+  }
+  updateAll();
+}
+
+// ==========================================
+// 5. 技術開発 & エース人事タブ
+// ==========================================
+function renderTechTab() {
+  const pf = gameState.playerFaction;
+  const tech = gameState.tech[pf];
+  const levelsEl = document.getElementById('tech-levels-list');
+  levelsEl.innerHTML = '';
+
+  const categories = [
+    { key: 'mb', name: 'MB（人型機動兵器）技術' },
+    { key: 'sp', name: '特殊・試作兵器技術' }
+  ];
+
+  categories.forEach(cat => {
+    const data = tech[cat.key];
+    const reqExp = data.lv * 300;
+    const pct = Math.min(100, Math.floor((data.exp / reqExp) * 100));
+    const div = document.createElement('div');
+    div.className = 'dev-card';
+    div.innerHTML = `
+      <div class="dev-header">
+        <strong style="font-size:0.84rem;">${cat.name} <span style="color:var(--accent-amber);">Lv.${data.lv}</span></strong>
+        <span style="font-size:0.74rem; color:var(--text-muted);">${data.exp}/${reqExp}</span>
+      </div>
+      <div class="progress-bg"><div class="progress-fill" style="width:${pct}%"></div></div>
+      <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.78rem; margin-top:6px;">
+        <span>毎ターン投資: <strong style="color:var(--accent-cyan);">${data.invest}</strong></span>
+        <div style="display:flex; gap:6px;">
+          <button class="btn btn-sm" onclick="changeInvest('${cat.key}', -100)">-100</button>
+          <button class="btn btn-sm" onclick="changeInvest('${cat.key}', 100)">+100</button>
+        </div>
+      </div>
+    `;
+    levelsEl.appendChild(div);
+  });
+
+  const plansEl = document.getElementById('dev-plans-list');
+  plansEl.innerHTML = '';
+  let availableCount = 0;
+
+  DEV_PLANS.filter(p => p.faction === pf).forEach(plan => {
+    const unit = UNIT_TYPES[plan.unitId];
+    const isUnlocked = gameState.unlockedUnits[pf].includes(plan.unitId);
+    const isDeveloping = gameState.activeDev[pf] && gameState.activeDev[pf].planId === plan.id;
+    const reqMet = tech[plan.reqTech].lv >= plan.reqLv;
+
+    if (!isUnlocked && reqMet && !gameState.activeDev[pf]) availableCount++;
+
+    const div = document.createElement('div');
+    div.className = 'dev-card';
+    let statusHtml = '';
+    if (isUnlocked) {
+      statusHtml = `<span style="color:var(--accent-green); font-size:0.76rem; font-weight:bold;">✔ 開発完了</span>`;
+    } else if (isDeveloping) {
+      statusHtml = `<span style="color:var(--accent-amber); font-size:0.76rem; font-weight:bold;">⚙ 残り${gameState.activeDev[pf].remainingTurns}T</span>`;
+    } else if (!reqMet) {
+      statusHtml = `<span style="color:var(--text-muted); font-size:0.74rem;">要:${plan.reqTech === 'mb' ? 'MB' : '特殊'}Lv.${plan.reqLv}</span>`;
+    } else {
+      const canStart = !gameState.activeDev[pf] && gameState.funds[pf] >= plan.costF;
+      statusHtml = `<button class="btn btn-primary btn-sm" ${canStart ? '' : 'disabled'} onclick="startDevelopment('${plan.id}')">開発 (資金:${plan.costF})</button>`;
+    }
+
+    div.innerHTML = `
+      <div class="dev-header">
+        <strong style="font-size:0.84rem;">${unit.name}</strong>
+        ${statusHtml}
+      </div>
+      <div style="font-size:0.75rem; color:var(--text-muted);">${plan.desc}</div>
+      <div style="font-size:0.72rem; color:var(--accent-cyan); margin-top:4px;">HP:${unit.hp} / 攻:${unit.atk} / 防:${unit.def} / 生産費:${unit.costF}</div>
+    `;
+    plansEl.appendChild(div);
+  });
+
+  const badge = document.getElementById('tech-badge');
+  badge.style.display = availableCount > 0 ? 'inline-block' : 'none';
+  badge.textContent = availableCount;
+}
+
+function changeInvest(catKey, delta) {
+  const pf = gameState.playerFaction;
+  const current = gameState.tech[pf][catKey].invest;
+  gameState.tech[pf][catKey].invest = Math.max(0, Math.min(1000, current + delta));
+  updateAll();
+}
+
+function startDevelopment(planId) {
+  const pf = gameState.playerFaction;
+  const plan = DEV_PLANS.find(p => p.id === planId);
+  if (!plan || gameState.activeDev[pf] || gameState.funds[pf] < plan.costF) return;
+
+  gameState.funds[pf] -= plan.costF;
+  gameState.activeDev[pf] = { planId: plan.id, remainingTurns: plan.turns };
+  addLog(`[技術開発] 「${UNIT_TYPES[plan.unitId].name}」の試作開発に着手しました。`, 'log-tech');
+  updateAll();
+}
+
+function renderPilotTab() {
+  const pf = gameState.playerFaction;
+  const listEl = document.getElementById('pilot-list');
+  listEl.innerHTML = '';
+
+  const myPilots = gameState.pilots.filter(p => p.faction === pf);
+  const myUnits = gameState.units.filter(u => u.faction === pf);
+
+  myPilots.forEach(p => {
+    let optionsHtml = `<option value="">-- 未配属（待機中） --</option>`;
+    myUnits.forEach(u => {
+      const otherPilot = myPilots.find(op => op.unitId === u.id && op.id !== p.id);
+      if (!otherPilot) {
+        const n = gameState.nodes.find(node => node.id === u.nodeId);
+        optionsHtml += `<option value="${u.id}" ${p.unitId === u.id ? 'selected' : ''}>${u.name}（${n.name}）</option>`;
+      }
+    });
+
+    const div = document.createElement('div');
+    div.className = 'dev-card';
+    div.innerHTML = `
+      <div class="dev-header">
+        <strong style="color:var(--accent-amber); font-size:0.85rem;">★ ${p.name}</strong>
+        <span style="font-size:0.74rem; color:var(--accent-cyan);">攻+${p.atkBonus} / 指揮+${p.cmdBonus}</span>
+      </div>
+      <div style="font-size:0.74rem; color:var(--text-muted); margin-bottom:8px;">${p.desc}</div>
+      <div style="display:flex; align-items:center; gap:8px; font-size:0.78rem;">
+        <span style="white-space:nowrap;">搭乗機:</span>
+        <select style="flex:1; background:var(--bg-card); color:#fff; border:1px solid var(--border); padding:6px; border-radius:6px; font-size:0.8rem;" onchange="assignPilot('${p.id}', this.value)">
+          ${optionsHtml}
+        </select>
+      </div>
+    `;
+    listEl.appendChild(div);
+  });
+}
+
+function assignPilot(pilotId, unitId) {
+  const pilot = gameState.pilots.find(p => p.id === pilotId);
+  pilot.unitId = unitId || null;
+  if (unitId) {
+    const u = gameState.units.find(unit => unit.id === unitId);
+    addLog(`[人事] ${pilot.name} が「${u.name}」に着任しました。`);
+  }
+  updateAll();
+}
+
+// ==========================================
+// 6. 生産・移動・戦術バトルシステム
+// ==========================================
+function produceUnit(typeId, nodeId) {
+  const pf = gameState.playerFaction;
+  const t = UNIT_TYPES[typeId];
+  if (gameState.funds[pf] < t.costF || gameState.resources[pf] < t.costR) return;
+
+  gameState.funds[pf] -= t.costF;
+  gameState.resources[pf] -= t.costR;
+  spawnUnit(pf, typeId, nodeId);
+  const node = gameState.nodes.find(n => n.id === nodeId);
+  addLog(`[生産] ${node.name} にて「${t.name}」をロールアウト。`);
+  updateAll();
+}
+
+function executeGroupMove(unitIds, targetNodeId) {
+  const targetNode = gameState.nodes.find(n => n.id === targetNodeId);
+  const movingUnits = gameState.units.filter(u => unitIds.includes(u.id));
+  if (movingUnits.length === 0 || !targetNode) return;
+
+  movingUnits.forEach(u => {
+    u.nodeId = targetNodeId;
+    u.moved = true;
+  });
+
+  const faction = movingUnits[0].faction;
+  gameState.selectedUnitIds = [];
+  gameState.selectedNodeId = targetNodeId;
+
+  const defenders = gameState.units.filter(u => u.nodeId === targetNodeId && u.faction !== faction);
+  if (defenders.length > 0 && faction === gameState.playerFaction) {
+    openTacticalBattle(targetNode, faction);
+  } else {
+    resolveAutoBattle(targetNode, faction);
+    updateAll();
+  }
+}
+
+function openTacticalBattle(node, attackerFaction) {
+  activeBattle = {
+    node: node,
+    attackerFaction: attackerFaction,
+    defenderFaction: node.owner,
+    round: 1,
+    maxRounds: 3,
+    logs: [`【${node.name} 攻略戦】交戦開始！戦術を選択してください。`]
+  };
+  document.getElementById('battle-modal').style.display = 'flex';
+  renderBattleModal();
+}
+
+function renderBattleModal() {
+  const b = activeBattle;
+  document.getElementById('battle-title').textContent = `⚔ ${b.node.name}（防衛x${b.node.def}）`;
+  document.getElementById('battle-round').textContent = `R ${b.round}/${b.maxRounds}`;
+
+  const atkUnits = gameState.units.filter(u => u.nodeId === b.node.id && u.faction === b.attackerFaction);
+  const defUnits = gameState.units.filter(u => u.nodeId === b.node.id && u.faction !== b.attackerFaction);
+
+  const atkSupplied = getSuppliedNodes(b.attackerFaction).has(b.node.id);
+  const defSupplied = getSuppliedNodes(b.defenderFaction).has(b.node.id);
+
+  const renderSide = (title, units, supplied, color) => {
+    let html = `<div style="color:${color}; font-weight:bold; font-size:0.8rem; margin-bottom:5px; border-bottom:1px solid var(--border); padding-bottom:3px;">
+      ${title} ${supplied ? '' : '<span style="color:var(--accent-red);">[孤立]</span>'}
+    </div>`;
+    if (units.length === 0) html += `<div style="font-size:0.78rem; color:var(--text-muted);">全滅</div>`;
+    units.forEach(u => {
+      const st = getUnitCombatStats(u, b.node, supplied);
+      html += `
+        <div style="font-size:0.75rem; margin-bottom:4px; background:var(--bg-card); padding:4px 6px; border-radius:4px;">
+          <div><strong>${u.name}</strong> ${st.pilot ? `<span style="color:var(--accent-amber);">★${st.pilot.name}</span>` : ''}</div>
+          <div style="color:var(--text-muted);">HP:${u.hp}/${u.maxHp} 攻:${st.totalAtk} 防:${st.totalDef}</div>
+        </div>
+      `;
+    });
+    return html;
+  };
+
+  document.getElementById('battle-atk-side').innerHTML = renderSide('侵攻部隊（自軍）', atkUnits, atkSupplied, 'var(--accent-cyan)');
+  document.getElementById('battle-def-side').innerHTML = renderSide('防衛部隊（敵軍）', defUnits, defSupplied, 'var(--accent-red)');
+
+  const logEl = document.getElementById('battle-log');
+  logEl.innerHTML = b.logs.map(l => `<div>${l}</div>`).join('');
+  logEl.scrollTop = logEl.scrollHeight;
+
+  const ctrlEl = document.getElementById('battle-controls');
+  if (atkUnits.length === 0 || defUnits.length === 0 || b.round > b.maxRounds) {
+    ctrlEl.innerHTML = `<button class="btn btn-primary" style="grid-column: 1 / -1;" onclick="closeTacticalBattle()">戦闘終了・マップへ戻る</button>`;
+  } else {
+    ctrlEl.innerHTML = `
+      <button class="btn btn-danger" onclick="stepBattleRound('assault')">🔥 全軍突撃（高火力）</button>
+      <button class="btn btn-cyan" onclick="stepBattleRound('balanced')">⚖ 標準戦術（バランス）</button>
+      <button class="btn" onclick="stepBattleRound('snipe')">🎯 遠距離牽制（被弾減）</button>
+      <button class="btn" style="color:var(--text-muted);" onclick="retreatBattle()">🏳 撤退する</button>
+    `;
+  }
+}
+
+function stepBattleRound(tactic) {
+  const b = activeBattle;
+  const atkUnits = gameState.units.filter(u => u.nodeId === b.node.id && u.faction === b.attackerFaction);
+  const defUnits = gameState.units.filter(u => u.nodeId === b.node.id && u.faction !== b.attackerFaction);
+  const atkSupplied = getSuppliedNodes(b.attackerFaction).has(b.node.id);
+  const defSupplied = getSuppliedNodes(b.defenderFaction).has(b.node.id);
+
+  b.logs.push(`<span style="color:var(--accent-amber);">--- ROUND ${b.round}（${tactic === 'assault' ? '全軍突撃' : tactic === 'snipe' ? '遠距離牽制' : '標準戦術'}） ---</span>`);
+
+  atkUnits.forEach(a => {
+    const aliveDef = defUnits.filter(d => d.hp > 0);
+    if (aliveDef.length === 0) return;
+    const target = aliveDef[Math.floor(Math.random() * aliveDef.length)];
+    const stA = getUnitCombatStats(a, b.node, atkSupplied);
+    const stD = getUnitCombatStats(target, b.node, defSupplied);
+
+    let atkMult = tactic === 'assault' ? 1.3 : (tactic === 'snipe' ? (a.range === 2 ? 1.25 : 0.7) : 1.0);
+    const dmg = Math.max(8, Math.floor((stA.totalAtk * atkMult - stD.totalDef * 0.45) * (0.85 + Math.random() * 0.3)));
+    target.hp = Math.max(0, target.hp - dmg);
+    b.logs.push(`▶ ${a.name} ➔ ${target.name} に ${dmg} ダメージ${target.hp === 0 ? '【撃破】' : ''}`);
+  });
+
+  defUnits.filter(d => d.hp > 0).forEach(d => {
+    const aliveAtk = atkUnits.filter(a => a.hp > 0);
+    if (aliveAtk.length === 0) return;
+    const target = aliveAtk[Math.floor(Math.random() * aliveAtk.length)];
+    const stD = getUnitCombatStats(d, b.node, defSupplied);
+    const stA = getUnitCombatStats(target, b.node, atkSupplied);
+
+    let defTakenMult = tactic === 'assault' ? 1.25 : (tactic === 'snipe' ? 0.65 : 1.0);
+    const dmg = Math.max(8, Math.floor((stD.totalAtk * b.node.def * defTakenMult - stA.totalDef * 0.45) * (0.85 + Math.random() * 0.3)));
+    target.hp = Math.max(0, target.hp - dmg);
+    b.logs.push(`◀ ${d.name} ➔ ${target.name} に ${dmg} ダメージ${target.hp === 0 ? '【撃破】' : ''}`);
+  });
+
+  cleanupDestroyedUnits();
+  b.round++;
+  renderBattleModal();
+}
+
+function retreatBattle() {
+  const b = activeBattle;
+  const safeNode = gameState.nodes.find(n => b.node.links.includes(n.id) && n.owner === b.attackerFaction);
+  if (safeNode) {
+    gameState.units.filter(u => u.nodeId === b.node.id && u.faction === b.attackerFaction).forEach(u => {
+      u.nodeId = safeNode.id;
+    });
+    addLog(`[撤退] ${b.node.name} から ${safeNode.name} へ撤退しました。`, 'log-battle');
+  }
+  document.getElementById('battle-modal').style.display = 'none';
+  activeBattle = null;
+  updateAll();
+}
+
+function closeTacticalBattle() {
+  const b = activeBattle;
+  const remainingAtk = gameState.units.filter(u => u.nodeId === b.node.id && u.faction === b.attackerFaction);
+  const remainingDef = gameState.units.filter(u => u.nodeId === b.node.id && u.faction !== b.attackerFaction);
+
+  if (remainingAtk.length > 0 && remainingDef.length === 0) {
+    b.node.owner = b.attackerFaction;
+    addLog(`🚩 【拠点制圧】${b.node.name} を占領しました！`, 'log-capture');
+    checkVictory();
+  } else if (remainingAtk.length > 0 && remainingDef.length > 0) {
+    const safeNode = gameState.nodes.find(n => b.node.links.includes(n.id) && n.owner === b.attackerFaction);
+    if (safeNode) {
+      remainingAtk.forEach(u => u.nodeId = safeNode.id);
+      addLog(`⚔ ${b.node.name} 攻略戦は決着がつかず後退しました。`, 'log-battle');
+    }
+  }
+
+  document.getElementById('battle-modal').style.display = 'none';
+  activeBattle = null;
+  updateAll();
+}
+
+function resolveAutoBattle(node, attackerFaction) {
+  const attackers = gameState.units.filter(u => u.nodeId === node.id && u.faction === attackerFaction);
+  const defenders = gameState.units.filter(u => u.nodeId === node.id && u.faction !== attackerFaction);
+
+  if (defenders.length > 0) {
+    addLog(`⚔ 【防衛戦】${node.name} に敵部隊が侵攻！`, 'log-battle');
+    const atkSup = getSuppliedNodes(attackerFaction).has(node.id);
+    const defSup = getSuppliedNodes(node.owner).has(node.id);
+
+    for (let r = 0; r < 3; r++) {
+      const aAlive = attackers.filter(u => u.hp > 0);
+      const dAlive = defenders.filter(u => u.hp > 0);
+      if (aAlive.length === 0 || dAlive.length === 0) break;
+
+      aAlive.forEach(a => {
+        const t = dAlive[Math.floor(Math.random() * dAlive.length)];
+        const stA = getUnitCombatStats(a, node, atkSup);
+        const stD = getUnitCombatStats(t, node, defSup);
+        t.hp -= Math.max(8, Math.floor(stA.totalAtk - stD.totalDef * 0.45));
+      });
+      dAlive.forEach(d => {
+        const t = aAlive[Math.floor(Math.random() * aAlive.length)];
+        const stD = getUnitCombatStats(d, node, defSup);
+        const stA = getUnitCombatStats(t, node, atkSup);
+        t.hp -= Math.max(8, Math.floor(stD.totalAtk * node.def - stA.totalDef * 0.45));
+      });
+    }
+    cleanupDestroyedUnits();
+  }
+
+  const remAtk = gameState.units.filter(u => u.nodeId === node.id && u.faction === attackerFaction);
+  const remDef = gameState.units.filter(u => u.nodeId === node.id && u.faction !== attackerFaction);
+
+  if (remAtk.length > 0 && remDef.length === 0 && node.owner !== attackerFaction) {
+    node.owner = attackerFaction;
+    addLog(`🚩 【拠点制圧】${attackerFaction} が「${node.name}」を占領！`, 'log-capture');
+    checkVictory();
+  } else if (remAtk.length > 0 && remDef.length > 0) {
+    const safeNode = gameState.nodes.find(n => node.links.includes(n.id) && n.owner === attackerFaction);
+    if (safeNode) remAtk.forEach(u => u.nodeId = safeNode.id);
+  }
+}
+
+function cleanupDestroyedUnits() {
+  gameState.units = gameState.units.filter(u => {
+    if (u.hp <= 0) {
+      addLog(`  💥 ${u.faction}の「${u.name}」が撃破されました。`, 'log-battle');
+      const pilot = gameState.pilots.find(p => p.unitId === u.id);
+      if (pilot) pilot.unitId = null;
+      return false;
+    }
+    return true;
+  });
+}
+
+// ==========================================
+// 7. ターン進行・技術進展・AIルーチン
+// ==========================================
+function endTurn() {
+  const aiFaction = gameState.playerFaction === 'EUF' ? 'OPF' : 'EUF';
+  runAITurn(aiFaction);
+
+  gameState.turn++;
+  ['EUF', 'OPF'].forEach(f => {
+    gameState.nodes.filter(n => n.owner === f).forEach(n => {
+      gameState.funds[f] += n.incF;
+      gameState.resources[f] += n.incR;
+    });
+
+    ['mb', 'sp'].forEach(cat => {
+      const t = gameState.tech[f][cat];
+      const actualInvest = Math.min(gameState.funds[f], t.invest);
+      gameState.funds[f] -= actualInvest;
+      t.exp += actualInvest;
+      const reqExp = t.lv * 300;
+      if (t.exp >= reqExp) {
+        t.exp -= reqExp;
+        t.lv++;
+        if (f === gameState.playerFaction) {
+          addLog(`🔬 【技術Lv上昇】${cat === 'mb' ? 'MB技術' : '特殊技術'} Lv.${t.lv} 到達！`, 'log-tech');
+        }
+      }
+    });
+
+    if (gameState.activeDev[f]) {
+      gameState.activeDev[f].remainingTurns--;
+      if (gameState.activeDev[f].remainingTurns <= 0) {
+        const plan = DEV_PLANS.find(p => p.id === gameState.activeDev[f].planId);
+        gameState.unlockedUnits[f].push(plan.unitId);
+        gameState.activeDev[f] = null;
+        if (f === gameState.playerFaction) {
+          addLog(`🎉 【開発完了】「${UNIT_TYPES[plan.unitId].name}」が生産可能になりました！`, 'log-tech');
+        }
+      }
+    }
+
+    const supplied = getSuppliedNodes(f);
+    gameState.units.filter(u => u.faction === f).forEach(u => {
+      u.moved = false;
+      if (supplied.has(u.nodeId) && u.hp < u.maxHp) {
+        u.hp = Math.min(u.maxHp, u.hp + 20);
+      }
+    });
+  });
+
+  addLog(`=== TURN ${gameState.turn} 開始 ===`, 'log-important');
+  updateAll();
+}
+
+function runAITurn(aiFaction) {
+  const factories = gameState.nodes.filter(n => n.owner === aiFaction && n.factory);
+  const pool = gameState.unlockedUnits[aiFaction].map(id => UNIT_TYPES[id]);
+  factories.forEach(fac => {
+    const affordable = pool.filter(t => gameState.funds[aiFaction] >= t.costF && gameState.resources[aiFaction] >= t.costR);
+    if (affordable.length > 0 && Math.random() < 0.75) {
+      const choice = affordable[Math.floor(Math.random() * affordable.length)];
+      gameState.funds[aiFaction] -= choice.costF;
+      gameState.resources[aiFaction] -= choice.costR;
+      spawnUnit(aiFaction, choice.id, fac.id);
+    }
+  });
+
+  if (!gameState.activeDev[aiFaction]) {
+    const nextPlan = DEV_PLANS.find(p => p.faction === aiFaction && !gameState.unlockedUnits[aiFaction].includes(p.unitId) && gameState.tech[aiFaction][p.reqTech].lv >= p.reqLv);
+    if (nextPlan && gameState.funds[aiFaction] >= nextPlan.costF) {
+      gameState.funds[aiFaction] -= nextPlan.costF;
+      gameState.activeDev[aiFaction] = { planId: nextPlan.id, remainingTurns: nextPlan.turns };
+    }
+  }
+
+  gameState.nodes.filter(n => n.owner === aiFaction).forEach(node => {
+    const movable = gameState.units.filter(u => u.nodeId === node.id && u.faction === aiFaction && !u.moved);
+    if (movable.length === 0) return;
+    const enemyLinks = node.links.filter(id => gameState.nodes.find(t => t.id === id).owner !== aiFaction);
+    if (enemyLinks.length > 0 && movable.length >= 2 && Math.random() < 0.7) {
+      const targetId = enemyLinks[Math.floor(Math.random() * enemyLinks.length)];
+      executeGroupMove(movable.map(u => u.id), targetId);
+    }
+  });
+}
+
+function checkVictory() {
+  const eufHQ = gameState.nodes.find(n => n.id === 'hq_euf');
+  const opfHQ = gameState.nodes.find(n => n.id === 'hq_opf');
+  if (eufHQ.owner === 'OPF' || opfHQ.owner === 'EUF') {
+    const isPlayerWin = (eufHQ.owner === 'OPF' && gameState.playerFaction === 'OPF') ||
+                        (opfHQ.owner === 'EUF' && gameState.playerFaction === 'EUF');
+    const modal = document.getElementById('event-modal-body');
+    modal.innerHTML = `
+      <h2 style="color:${isPlayerWin ? 'var(--accent-green)' : 'var(--accent-red)'}; margin-bottom:12px;">
+        ${isPlayerWin ? 'VICTORY // 敵総司令部制圧' : 'DEFEAT // 総司令部陥落'}
+      </h2>
+      <p style="font-size:0.88rem; color:var(--text-muted); margin-bottom:20px;">
+        ${isPlayerWin ? '見事な戦略指揮により、地球圏の覇権を確立しました！' : '防衛線を突破され、本拠地が陥落しました…'}（経過ターン：${gameState.turn}）
+      </p>
+      <button class="btn btn-primary" onclick="location.reload()">もう一度プレイする</button>
+    `;
+    document.getElementById('event-modal').style.display = 'flex';
+  }
+}
+
+function addLog(msg, cls = '') {
+  ['pc-log-content', 'mobile-log-content'].forEach(elId => {
+    const logEl = document.getElementById(elId);
+    if (!logEl) return;
+    const div = document.createElement('div');
+    if (cls) div.className = cls;
+    div.textContent = msg;
+    logEl.prepend(div);
+  });
+  if (currentTab !== 'log') {
+    const badge = document.getElementById('log-badge');
+    if (badge) badge.style.display = 'inline-block';
+  }
+}
+
+function saveGame() {
+  localStorage.setItem('orbital_ambition_v3', JSON.stringify(gameState));
+  addLog('システム：現在の戦況をセーブしました。', 'log-important');
+}
+
+function loadGame() {
+  const saved = localStorage.getItem('orbital_ambition_v3');
+  if (!saved) { alert('セーブデータがありません。'); return; }
+  gameState = JSON.parse(saved);
+  document.getElementById('start-modal').style.display = 'none';
+  addLog('システム：セーブデータをロードしました。', 'log-important');
+  updateAll();
+}
+</script>
+</body>
+</html>
